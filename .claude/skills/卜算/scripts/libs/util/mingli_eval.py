@@ -19,7 +19,10 @@ from collections import Counter, defaultdict
 # 让 libs/ 可导入（judge/pan 等），供 chain_bench 调 bazi_chain
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 
-CASE_DIR = r"D:\卜算\国学czhengli\txt\案例库"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import corpus
+
+CASE_DIR = corpus.case_dir()
 BAZI_DIR = os.path.join(CASE_DIR, "八字紫微")
 
 # 有信号 / 无信号 分类（据 SKILL.md 第十五节 MingLi-Bench 实测）

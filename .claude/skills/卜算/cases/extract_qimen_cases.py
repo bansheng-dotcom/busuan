@@ -15,12 +15,12 @@ import re
 import glob
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-# 典籍 txt 定位：优先 D:\卜算，退化 glob 兜底
+# 典籍 txt 定位：仓库内 国学czhengli/txt（见 SKILL.md 语料定位）
 _SRC_CAND = [
-    r"D:\卜算\国学czhengli\txt\[易藏] 奇门遁甲秘笈大全.txt",
-    r"D:\卜算\国学czhengli\txt\奇门遁甲秘笈大全.txt",
+    r"国学czhengli/txt/[易藏] 奇门遁甲秘笈大全.txt",
+    r"国学czhengli/txt/奇门遁甲秘笈大全.txt",
 ]
-_DST = r"D:\卜算\国学czhengli\txt\案例库\奇门"
+_DST = r"国学czhengli/txt/案例库/奇门"
 
 
 def _find_src():

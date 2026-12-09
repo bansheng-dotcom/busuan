@@ -12,7 +12,7 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = r"D:\daimajieti1\国学czhengli\txt\[易藏] 六壬指南注解.txt"
+SRC = r"国学czhengli/txt/[易藏] 六壬指南注解.txt"
 DST = os.path.join(HERE, "liuren")
 
 _TITLE = re.compile(r"占验[一二三四五六七八九十百]+[、，]")

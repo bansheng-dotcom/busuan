@@ -27,8 +27,8 @@ for _s in (sys.stdout, sys.stderr):
 
 from judge import cezi  # noqa: E402
 
-_SHI_TXT = r"D:\卜算\国学czhengli\txt\[易藏] 测字秘牒.txt"
-_XZ_TXT = r"D:\卜算\国学czhengli\txt\[易藏] 梅花易数卷四五相字术.txt"
+_SHI_TXT = r"国学czhengli/txt/[易藏] 测字秘牒.txt"
+_XZ_TXT = r"国学czhengli/txt/[易藏] 梅花易数卷四五相字术.txt"
 
 
 def main():

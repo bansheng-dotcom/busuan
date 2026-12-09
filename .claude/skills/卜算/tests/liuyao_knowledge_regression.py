@@ -28,7 +28,7 @@ for _s in (sys.stdout, sys.stderr):
 
 from util import liuyao_knowledge as lk
 
-_TXT = r"D:\卜算\国学czhengli\txt"
+_TXT = r"国学czhengli/txt"
 _BOOKS = ["增删卜易", "卜筮正宗", "易冒", "易隐", "火珠林", "黄金策", "断易天机", "卜筮全书"]
 
 

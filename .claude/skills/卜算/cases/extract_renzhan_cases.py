@@ -12,7 +12,7 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = r"D:\daimajieti1\国学czhengli\txt\[易藏] 壬占汇选.txt"
+SRC = r"国学czhengli/txt/[易藏] 壬占汇选.txt"
 DST = os.path.join(HERE, "liuren")
 
 # 案例标题：含「日X将X时」+「占」

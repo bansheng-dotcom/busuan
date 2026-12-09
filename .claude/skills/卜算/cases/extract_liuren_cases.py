@@ -14,7 +14,7 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = r"D:\daimajieti1\国学czhengli\txt\[易藏] 六壬断案.txt"
+SRC = r"国学czhengli/txt/[易藏] 六壬断案.txt"
 DST = os.path.join(HERE, "liuren")
 
 

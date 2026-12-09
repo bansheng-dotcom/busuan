@@ -12,7 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "libs"))
 from gua import GUA, WX, GUA64  # noqa: E402
 
-ZHOUYI_TXT = r"D:\卜算\国学czhengli\txt\[易藏] 周易.txt"
+ZHOUYI_TXT = r"国学czhengli/txt/[易藏] 周易.txt"
 OUT = os.path.join(HERE, "..", "references", "六十四卦速查.md")
 
 # 周易 64 卦顺序（单字名）

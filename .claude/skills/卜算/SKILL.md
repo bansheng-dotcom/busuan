@@ -24,9 +24,12 @@ description: 中国传统术数占卜。当用户要起卦、占卜、算卦、�
 
 ## 二、典籍库（只用 txt，全文检索）
 
-**唯一检索目录**：`D:\卜算\国学czhengli\txt\`（423 份干净 txt，命名 `[术数]/[易藏]/[道藏]/[其他] 书名.txt`；繁简重复已备份至 `D:\卜算\国学czhengli\_去重备份\`）；**案例库**在 `D:\卜算\国学czhengli\txt\案例库\`（1300 则古籍占验案例 + 现代补充层，按术分类：六爻/大六壬/天文占/梅花/八字紫微/小六壬，与典籍 txt 同目录，不随技能上传）。**语义检索相似案例**：先跑 `python scripts/libs/util/case_search.py "占事" [术法] [k]`（`libs/util/case_search.py`，TF-IDF + 字符 n-gram，纯离线零依赖），再 Grep 原文佐证。
+**知识库以 Git 仓库为准**：https://github.com/bansheng-dotcom/busuan/tree/main/国学czhengli （正文 `国学czhengli/txt/`，命名 `[术数]/[易藏]/[道藏]/[其他] 书名.txt`；案例库 `国学czhengli/txt/案例库/`）。**运行技能需要原文时，直接去该仓库取**，不要凭记忆或编造经文。
 
-> 路径如与实际不符（目录可能被重命名），先用 `Glob D:\卜算\**\txt\*.txt` 定位，再检索。
+> **获取顺序**：① 环境变量 `BUSUAN_CORPUS`（显式指定已下载语料）；② **从 Git 仓库获取（默认）**——脚本自动 `git clone --depth 1 --filter=blob:none --sparse`，只取 `国学czhengli/txt`，缓存到 `~/.cache/busuan-skill/busuan` 复用；③ 仓库不可达时才回退本地副本（技能目录 / 上级目录 / 当前工作目录下的 `国学czhengli/txt`）。
+> **先定位再检索**：不确定路径时，先跑 `python scripts/libs/util/corpus.py` 打印语料绝对路径，再 `Grep` / `Read` 该目录（案例在 `<语料路径>/案例库/`）。仓库与本地都取不到时明说「知识库未就位」，不要编造经文。
+> **相关环境变量**：`BUSUAN_REPO` 换仓库地址，`BUSUAN_CACHE` 换缓存目录，`BUSUAN_OFFLINE=1` 强制只用本地副本，`BUSUAN_REFRESH=1` 强制重新拉取。
+> **语义检索相似案例**：先跑 `python scripts/libs/util/case_search.py "占事" [术法] [k]`（TF-IDF + 字符 n-gram，纯离线零依赖），再 Grep 原文佐证。
 
 - 断卦时用 `Grep` 在该目录按关键词（卦名/爻辞/口诀/神煞/格局/断语）搜原文，注明出处书名。
 - **引经标段落 ID（可复核）**：每条 `[原文]` 附「书名:行号」（如 `三命通会:1009`），用 `python scripts/classical_search.py --passage-id 三命通会:1009` 原样复核原文+上下文；`--search 关键词` 返回带 ID 的命中，`--build-index` 建索引（一次性），`--validate` 校验。行号会随文件漂移，故复核以 ID 回查原文为准。

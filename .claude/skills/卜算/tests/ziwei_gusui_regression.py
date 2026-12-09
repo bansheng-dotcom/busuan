@@ -28,7 +28,7 @@ for _s in (sys.stdout, sys.stderr):
 
 from judge import ziwei_geju_data as ZG
 
-_TXT = r"D:\卜算\国学czhengli\txt\[术数] 紫微斗数全书.txt"
+_TXT = r"国学czhengli/txt/[术数] 紫微斗数全书.txt"
 
 # 骨髓赋可判句的「星曜组合」清单：每句提取的核心星曜（这些必须已在判定表出现）
 # (句关键字, [核心星曜])

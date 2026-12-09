@@ -13,7 +13,7 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = r"D:\daimajieti1\国学czhengli\txt\[易藏] 梅花易数.txt"
+SRC = r"国学czhengli/txt/[易藏] 梅花易数.txt"
 DST = os.path.join(HERE, "meihua")
 
 # 案例标题（正文部分，按 txt 顺序）

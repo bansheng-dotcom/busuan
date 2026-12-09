@@ -30,7 +30,7 @@ for _s in (sys.stdout, sys.stderr):
 
 from judge import miaogong_shefu as ms  # noqa: E402
 
-_TXT = r"D:\卜算\国学czhengli\txt\[易藏] 六壬苗公射覆鬼撮脚.txt"
+_TXT = r"国学czhengli/txt/[易藏] 六壬苗公射覆鬼撮脚.txt"
 
 _ZHI = "子丑寅卯辰巳午未申酉戌亥"
 # 通用后缀（拆分后剥离，避免「等物/之物」这类通用词误判为可 Grep）

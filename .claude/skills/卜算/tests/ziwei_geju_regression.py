@@ -27,7 +27,7 @@ for _s in (sys.stdout, sys.stderr):
 from judge import ziwei_geju_data as ZG
 from pan import zhiwei
 
-_TXT = r"D:\卜算\国学czhengli\txt\[术数] 紫微斗数全书.txt"
+_TXT = r"国学czhengli/txt/[术数] 紫微斗数全书.txt"
 
 _REQUIRED = ["id", "name", "verdict", "text", "note", "cond", "reading"]
 

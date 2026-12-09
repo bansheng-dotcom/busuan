@@ -24,7 +24,7 @@ for _s in (sys.stdout, sys.stderr):
     except Exception:
         pass
 
-_TXT = r"D:\卜算\国学czhengli\txt"
+_TXT = r"国学czhengli/txt"
 _DOCS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs")
 
 

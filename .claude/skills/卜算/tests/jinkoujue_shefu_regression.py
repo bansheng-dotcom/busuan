@@ -31,7 +31,7 @@ for _s in (sys.stdout, sys.stderr):
 
 from judge import rules  # noqa: E402
 
-_TXT = r"D:\卜算\国学czhengli\txt\[易藏] 六壬神课金口诀古本.txt"
+_TXT = r"国学czhengli/txt/[易藏] 六壬神课金口诀古本.txt"
 
 _ZHI = "子丑寅卯辰巳午未申酉戌亥"
 # 十二贵神（去别名后的标准名）

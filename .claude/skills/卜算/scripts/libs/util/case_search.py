@@ -18,7 +18,10 @@ import math
 import sys
 from collections import Counter
 
-CASE_DIR = r"D:\卜算\国学czhengli\txt\案例库"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import corpus
+
+CASE_DIR = corpus.case_dir()
 
 
 def _tokenize(text):

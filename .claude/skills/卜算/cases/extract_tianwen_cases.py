@@ -13,7 +13,7 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = r"D:\daimajieti1\国学czhengli\txt\[易藏] 开元占经.txt"
+SRC = r"国学czhengli/txt/[易藏] 开元占经.txt"
 DST = os.path.join(HERE, "tianwenzhan")
 
 # 天象关键词（用于识别占验句 + 排除纯历法句）

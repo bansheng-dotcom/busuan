@@ -549,8 +549,9 @@ if __name__ == "__main__":
             pass
     argv = sys.argv[1:]
     mode = argv[0] if argv else "all"
-    case_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(
-        os.path.abspath(__file__)))), "..", "..", "..", "国学czhengli", "txt", "案例库", "大六壬")
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "util"))
+    import corpus
+    case_dir = os.path.join(corpus.case_dir(), "大六壬")
     if mode in ("all", "sweep"):
         print("=" * 60)
         print("[层1+2] 穷举体检 + 结构不变量（8640 课）")

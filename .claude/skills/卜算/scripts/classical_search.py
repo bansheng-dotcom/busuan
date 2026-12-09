@@ -29,7 +29,10 @@ import sys
 import json
 import hashlib
 
-TXT_DIR = r"D:\卜算\国学czhengli\txt"
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "libs", "util"))
+import corpus
+
+TXT_DIR = corpus.txt_dir()
 INDEX_PATH = os.path.join(TXT_DIR, ".classical_index.json")
 # 不索引的子目录（案例库是占验案例，不是典籍原文）
 SKIP_DIRS = {"案例库", "_去重备份", "_去重"}
@@ -46,13 +49,9 @@ def _reconf():
 
 def _locate_corpus():
     """定位典籍目录；路径不符时用 Glob 兜底。"""
-    if os.path.isdir(TXT_DIR):
+    if os.path.isdir(TXT_DIR) and any(
+            "三命通会" in f and f.endswith(".txt") for f in os.listdir(TXT_DIR)):
         return TXT_DIR
-    # 兜底：找任意含「三命通会」的 txt 目录
-    for base in (r"D:\卜算", r"D:/卜算"):
-        for root, _dirs, files in os.walk(base):
-            if any("三命通会" in f and f.endswith(".txt") for f in files):
-                return root
     return None
 
 
@@ -93,7 +92,7 @@ def build_index(corpus=None):
     """生成元数据索引：{slug: {file, lines, sha1, category}}。"""
     corpus = corpus or _locate_corpus()
     if not corpus:
-        raise SystemExit(f"未找到典籍目录（试过 {TXT_DIR}），请先用 Glob 定位后传入 corpus 参数")
+        raise SystemExit(f"未找到典籍目录（当前解析为 {TXT_DIR}）。请克隆语料仓库并设置 BUSUAN_CORPUS 指向仓库根目录")
     books = list_books(corpus)
     idx = {"corpus": corpus, "books": {}}
     for b in books:
@@ -119,9 +118,17 @@ def load_index(rebuild=False):
         return build_index()
     try:
         with open(INDEX_PATH, encoding="utf-8") as fp:
-            return json.load(fp)
+            idx = json.load(fp)
     except Exception:
         return build_index()
+    # 索引来自其他机器或语料被移动时，文件路径会失效，自动重建
+    books = idx.get("books") or {}
+    if not books:
+        return build_index()
+    first = next(iter(books.values()))
+    if not os.path.exists(first.get("file", "")):
+        return build_index()
+    return idx
 
 
 def _parse_id(pid):

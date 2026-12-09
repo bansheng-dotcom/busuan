@@ -29,7 +29,7 @@ for _s in (sys.stdout, sys.stderr):
 
 from judge import ziwei_geju_data as ZG  # noqa: E402
 
-_TXT = r"D:\卜算\国学czhengli\txt\[术数] 紫微斗数全书.txt"
+_TXT = r"国学czhengli/txt/[术数] 紫微斗数全书.txt"
 
 # 14 主星 + 主要辅星 + 化四化（用于「含星曜名」自动检测；「忌/禄/权/科」单字太通用，
 # 只在与「化」连用或作「化忌」时算，故单独归一为「化忌/化禄/化权/化科」）

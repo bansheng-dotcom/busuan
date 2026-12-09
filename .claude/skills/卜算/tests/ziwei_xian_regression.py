@@ -28,7 +28,7 @@ import io, contextlib  # noqa: E402
 from judge import ziwei_xian as zx  # noqa: E402
 from pan import zhiwei  # noqa: E402
 
-_TXT = r"D:\卜算\国学czhengli\txt\[术数] 紫微斗数全书.txt"
+_TXT = r"国学czhengli/txt/[术数] 紫微斗数全书.txt"
 
 # 14 颗主星（紫微斗数全书「诸星问答论」问答的 14 主星）
 _MAIN_STARS = ["紫微", "天机", "太阳", "武曲", "天同", "廉贞", "天府",
