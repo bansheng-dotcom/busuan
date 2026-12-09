@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# 王虎应六爻 MCP · 云端自举入口
+# 用法: liuyao list | liuyao call <工具名> '<JSON参数>'
+# 例: liuyao call search_knowledge '{"query":"官鬼生世","kind":"rule","limit":3,"max_chars":20000}'
+# 程序与数据库固定在 /workspace/.liuyao-mcp/pkg（持久工作区）。
+# 若沙箱重置导致解释器或包缺失，本脚本自动重装，无需人工干预。
+set -e
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+PKG="$ROOT/pkg"
+WHL="https://github.com/zhishengyk/liuyao/releases/download/v1.0.8/liuyao_mcp-1.0.8-py3-none-any.whl"
+
+PY=""
+for cand in /root/.pyenv/versions/3.11.17/bin/python python3.11 python3 python; do
+  if command -v "$cand" >/dev/null 2>&1; then PY="$cand"; break; fi
+done
+
+ok=0
+if [ -n "$PY" ] && [ -d "$PKG" ]; then
+  if PYTHONPATH="$PKG" "$PY" -c "import liuyao_mcp, mcp, jieba, lunar_python, pydantic" 2>/dev/null; then ok=1; fi
+fi
+
+if [ "$ok" != "1" ]; then
+  echo "[liuyao] 初始化/修复运行环境…" >&2
+  if ! command -v uv >/dev/null 2>&1; then
+    "${PY:-python3}" -m pip install -q uv >&2
+  fi
+  # 用 uv 指定 3.11 重装到持久目录（pydantic-core 等二进制依赖与版本绑定）
+  uv pip install --python 3.11 --target "$PKG" "$WHL" >&2
+  PY="$(uv python find 3.11)"
+fi
+
+exec "$PY" "$ROOT/mcpc.py" "$@"

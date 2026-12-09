@@ -1,0 +1,6 @@
+[console_scripts]
+liuyao-eval = liuyao_mcp.evaluate:main
+liuyao-ingest = liuyao_mcp.ingest:main
+liuyao-mcp = liuyao_mcp.server:main
+liuyao-models = liuyao_mcp.semantic:main
+liuyao-vectors = liuyao_mcp.vector_index:main

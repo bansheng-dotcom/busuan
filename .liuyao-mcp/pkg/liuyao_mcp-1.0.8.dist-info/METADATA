@@ -1,0 +1,22 @@
+Metadata-Version: 2.4
+Name: liuyao-mcp
+Version: 1.0.8
+Summary: Source-grounded Liuyao charts and knowledge retrieval over MCP
+Requires-Python: >=3.11
+Requires-Dist: mcp==2.2.0
+Requires-Dist: lunar-python==1.4.8
+Requires-Dist: jieba==0.42.1
+Requires-Dist: tzdata>=2025.2
+Provides-Extra: test
+Requires-Dist: pytest<10,>=8; extra == "test"
+Requires-Dist: PyYAML<7,>=6; extra == "test"
+Requires-Dist: sqlite-vec==0.1.9; extra == "test"
+Requires-Dist: numpy<3,>=1.26; extra == "test"
+Provides-Extra: vectors
+Requires-Dist: sqlite-vec==0.1.9; extra == "vectors"
+Provides-Extra: dense
+Requires-Dist: transformers<6,>=4.41; extra == "dense"
+Requires-Dist: torch<3,>=2.2; extra == "dense"
+Requires-Dist: huggingface-hub<2,>=0.23; extra == "dense"
+Requires-Dist: numpy<3,>=1.26; extra == "dense"
+Requires-Dist: sqlite-vec==0.1.9; extra == "dense"
