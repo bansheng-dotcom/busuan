@@ -171,8 +171,9 @@ description: 中国传统术数占卜。当用户要起卦、占卜、算卦、�
 ## 五、起盘与依赖（scripts/cast.py，必须先跑）
 
 - 起盘这一步**必须用脚本**，输出本卦/互卦/变卦/动爻/体用/四柱/大运/四课三传/八门九星/太乙落宫等确定性结果。
+- **六爻默认路径**：先跑 `python scripts/liuyao_mcp_client.py chart ...`（shell 云端 liuyao MCP，王虎应体系）；脚本退出码 2（uvx 缺失 / 无网 / 超时 / 服务报错）即回退 `cast.py liuyao` 内置离线，并注明已降级。
 - **依赖**（`pip install lunar_python ephem cn2an bidict drawsvg py-iztro`）：
-  - 梅花易数/小六壬：农历换算走 `lunar_python`（`Solar.fromYmd(...).getLunar()`，缺失时退用公历并打印警告）；六爻：纯内置。
+  - 梅花易数/小六壬：农历换算走 `lunar_python`（`Solar.fromYmd(...).getLunar()`，缺失时退用公历并打印警告）；六爻：**默认走云端 liuyao MCP**（`scripts/liuyao_mcp_client.py` 以 STDIO 拉起 `liuyao-mcp`），云端不可用时回退纯内置。
   - 八字：`lunar_python`。
   - 紫微运限：`py-iztro`（`libs/pan/ziwei_horoscope.py`；`libs/pan/zhiwei.py` 自写命盘/飞星不依赖它，py-iztro 仅用于流年流月流日流时运限 + 对照校验）。
   - 大六壬/奇门/太乙：`scripts/libs/` 内集成的 kentang2017 开源引擎（`engines/qimen`、`engines/taiyi`，MIT）+ `sxtwl.py` 垫片（用 lunar_python 替代寿星历，见 libs/README.md）。
