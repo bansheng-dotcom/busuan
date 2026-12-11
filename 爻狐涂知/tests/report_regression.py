@@ -237,6 +237,32 @@ def main():
     ck("html 已写", os.path.exists(html_p) and os.path.getsize(html_p) > 800)
     ck("目录自动创建", os.path.isdir(os.path.dirname(md_p)))
 
+    print("[通用产线] 任何术法的 --out 都走同一条报告产线")
+    from util import report_adapter
+    sample = """[小六壬] 农历2026年冬月初三 亥时
+月->小吉  日->大安  时->空亡
+落宫: 空亡
+【一眼摘要】小六壬 · 落宫：空亡
+吉凶：凶 · 落空，劳而无功
+应期：数日内见分晓，主迟
+"""
+    pl = report_adapter.payload_from_text("小六壬", sample)
+    dgen = report.build(pl)
+    mdg, htmg = report.to_md(dgen), report.to_html(dgen)
+    ck("通用 payload 有 facts", bool(pl["facts"]))
+    ck("通用 payload 有 claims", bool(pl["claims"]))
+    ck("通用报告六段齐全", not report.check_sections(mdg, htmg),
+       str(report.check_sections(mdg, htmg)))
+    ck("通用报告无 script", "<script" not in htmg.lower())
+    ck("通用报告 0 泄漏", not report.leakage(dgen), str(report.leakage(dgen)[:2]))
+    ck("通用报告不吐 gate/JSON 噪声",
+       "[gate]" not in mdg and "schema=" not in mdg)
+    ck("命令名映射到术法名", report_adapter.shufa_of("liuyao") == "六爻"
+       and report_adapter.shufa_of("touzi") == "投资占验")
+    _pg = os.path.join(tmp, "gen_report")
+    _m, _h = report_adapter.emit("小六壬", sample, _pg)
+    ck("通用产线可落盘", os.path.exists(_m) and os.path.exists(_h))
+
     print("[strict] 质检不过拒绝出报告")
     bad_payload = payload(claims=[{"text": "大吉", "evidence": [], "confidence": "高"}])
     pj = os.path.join(tmp, "bad.json")

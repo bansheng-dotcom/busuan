@@ -809,6 +809,55 @@ def main():
         print(__doc__)
 
 
+def _run_with_report(argv, out):
+    """通用报告产线：把命令跑一遍并旁路捕获输出，再统一交给 util.report 渲染。
+
+    为什么要重跑一次：报告必须与终端所见逐字一致，另起一套取数逻辑必然漂移。
+    故用 tee 捕获 stdout（照常打印），再把捕获文本交给 report_adapter 装配 payload。
+    """
+    import io as _io
+    from util import report_adapter
+
+    old_argv, old_stdout, argv_full = sys.argv, sys.stdout, sys.argv[:]
+    buf = _io.StringIO()
+
+    class _Tee(_io.TextIOBase):
+        def write(self, s):
+            buf.write(s)
+            return old_stdout.write(s)
+
+        def flush(self):
+            old_stdout.flush()
+
+    try:
+        sys.argv = [argv_full[0]] + list(argv)
+        sys.stdout = _Tee()
+        from util import gatewrap
+        gatewrap.run(main)   # 出报告也照走质量 gate，只是 gate 行走 stderr 不进报告
+    finally:
+        sys.stdout = old_stdout
+        sys.argv = old_argv
+
+    cmd = next((x for x in argv if not x.startswith("-")), "meihua-time")
+    shufa = report_adapter.shufa_of(cmd)
+    md_p, html_p = report_adapter.emit(shufa, buf.getvalue(), out)
+    print(f"\n【报告】已生成（通用产线·{shufa}）：\n  {md_p}\n  {html_p}")
+
+
 if __name__ == "__main__":
     from util import gatewrap
+
+    _argv = sys.argv[1:]
+    _cmd = next((x for x in _argv if not x.startswith("-")), "meihua-time")
+    # 投资占验有专用装配器（矩阵/逐术断语），其 --out 由 touzi 分支自己处理；
+    # 其余术法统一走通用产线，保证「任何占卜输出都能出同一格式报告」。
+    if _cmd != "touzi" and "--out" in _argv:
+        _i = _argv.index("--out")
+        _out = _argv[_i + 1] if _i + 1 < len(_argv) else None
+        _rest = _argv[:_i] + _argv[_i + 2:]
+        if _out:
+            _run_with_report(_rest, _out)
+        else:
+            print("用法：--out <报告前缀>（如 d:/work/test_report）")
+        raise SystemExit(0)
     gatewrap.run(main)

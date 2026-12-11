@@ -31,6 +31,27 @@ python scripts/libs/util/report.py --payload draft.json --method 梅花 --chain 
 `--embed-pan` 把盘图内联进 HTML（7 术可用：梅花/六爻 SVG 卦象，六壬/奇门/太乙/紫微/八字 结构图）。
 示例：`cases/reports/demo_梅花.html`。
 
+### 报告产线（唯一出口，全术通用）
+
+报告不是某个术法的私产：所有对外交付的 md/html 都走上面这条产线，术法侧只负责把「盘面事实 + 断语」
+喂进 payload。三档装配，结构完全一致：
+
+| 装配档 | 术法 | 装配器 | 内容 |
+|---|---|---|---|
+| 专用 | 投资占验 | `util/touzi_report.py` | 五窗矩阵、逐窗断语、时家五术分工、适配持有期 |
+| 半通用 | 有 `pan_json()` 的术法（逐个升级） | 该术 judge + `util/report.py` | 结构化盘面 + 断法证据 |
+| 通用兜底 | **其余全部术法** | `util/report_adapter.py` | 终端摘要排版版：键值行做事实、断语行做 claims |
+
+```bash
+python scripts/cast.py touzi 018734 --market etf --multi --with-data --out <前缀>  # 专用装配
+python scripts/cast.py liuyao 求财 --out <前缀>                                  # 通用兜底
+python scripts/cast.py meihua-time --out <前缀>
+python scripts/cast.py xiaoliuren --out <前缀>
+```
+
+`--out <前缀>` 是所有术法的统一开关；通用兜底不伪造盘面字段（取不到就少写），
+要考据层（原句 + 可回查出处）请把该术升级成专用装配器。
+
 ### 手机端排版约定（改报告样式前先读）
 
 HTML 报告要能被手机直接看，排版遵守四条硬约定：
