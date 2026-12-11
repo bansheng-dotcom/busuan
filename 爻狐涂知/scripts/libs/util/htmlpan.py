@@ -73,10 +73,10 @@ margin:4mm 0 0; box-shadow:1.4mm 1.4mm 0 #EFE6D6; }
 .mh-yao .no { width:3.2mm; flex:0 0 3.2mm; font-size:6.4pt; color:#C2C8CE; text-align:center; }
 .mh-yao .mk { width:4mm; flex:0 0 4mm; font-size:7.2pt; line-height:1; color:#C9641E; }
 .mh-sep { border-top:1px dashed #D6DADE; margin:1.1mm 0 1.1mm 3.2mm; }
-.mh-side { flex:0 0 12mm; width:12mm; display:flex; flex-direction:column; padding:.6mm 0 1.4mm; }
+.mh-side { flex:0 0 17mm; width:17mm; display:flex; flex-direction:column; padding:.6mm 0 1.4mm; }
 .mh-side > div { flex:1 1 50%; display:flex; align-items:center; }
-.mh-tag { font-size:6.8pt; line-height:1.25; letter-spacing:.06em; padding:.7mm 1.2mm; border-left:1.6pt solid currentColor; }
-.mh-tag small { display:block; font-size:6.4pt; opacity:.82; letter-spacing:.02em; }
+.mh-tag { font-size:6.8pt; line-height:1.25; letter-spacing:.06em; padding:.7mm 1.4mm; border-left:1.6pt solid currentColor; white-space:nowrap; }
+.mh-tag small { display:inline; font-size:6.4pt; opacity:.82; letter-spacing:.02em; margin-left:1mm; }
 .mh-tag.ti { color:#2F7F6B; }
 .mh-tag.yong { color:#C9641E; }
 .mh-foot { display:flex; flex-wrap:wrap; align-items:center; gap:2.6mm 4mm; margin-top:5mm; padding-top:3.4mm; border-top:1px solid #E3E5E8; }
