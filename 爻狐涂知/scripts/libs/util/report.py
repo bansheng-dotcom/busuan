@@ -142,6 +142,12 @@ def build(payload, pan=None, chain=None, meta=None, diagram=None, include_raw=Tr
         if chain.get("结论"):
             m.setdefault("综合结论", chain["结论"])
 
+    for s in payload.get("segments") or []:
+        if isinstance(s, dict) and s.get("name"):
+            segs.append({"name": _public(s.get("name", "")),
+                         "verdict": s.get("verdict", "中"),
+                         "detail": _public(s.get("detail", ""))})
+
     cl = []
     for c in claims:
         if not isinstance(c, dict):
@@ -194,6 +200,8 @@ def build(payload, pan=None, chain=None, meta=None, diagram=None, include_raw=Tr
         "holding": _pair(payload.get("holding"), ("适配", "不宜")),
         "buy": _buy(payload.get("buy")),
         "intro": _intro(payload.get("intro")),
+        "highlights": _highlights(payload.get("highlights")),
+        "terms": _terms(payload.get("terms")),
         "raw": raw,
         "disclaimer": _public(payload.get("disclaimer") or DISCLAIMER_DEFAULT) or DISCLAIMER_DEFAULT,
     }
@@ -278,6 +286,25 @@ def _intro(d):
                   for x in (d.get("table") or []) if isinstance(x, dict)],
         "howto": [_public(x) for x in (d.get("howto") or []) if str(x).strip()],
     }
+
+
+def _highlights(lst):
+    """「三句话看懂」：给不想读长文的人一个入口，但不能代替正文。"""
+    out = [_public(x) for x in (lst or []) if str(x).strip()]
+    return out[:5] or None
+
+
+def _terms(lst):
+    """术语小抄：术语 → 白话 → 盘上取值。只解释本盘真出现的术语。"""
+    out = []
+    for x in lst or []:
+        if not isinstance(x, dict):
+            continue
+        t = {"词": _public(x.get("词", "")), "义": _public(x.get("义", "")),
+             "盘": _public(x.get("盘", ""))}
+        if t["词"] and t["义"]:
+            out.append(t)
+    return out or None
 
 
 
@@ -390,7 +417,8 @@ def pan_diagram(shufa, pan):
 # ==================== Markdown ====================
 
 _CN_NUM = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十",
-           "十一", "十二", "十三", "十四", "十五"]
+           "十一", "十二", "十三", "十四", "十五", "十六", "十七", "十八",
+           "十九", "二十", "二十一", "二十二"]
 
 
 def to_md(doc):
@@ -442,6 +470,12 @@ def to_md(doc):
             L.append(_MD_PAN_NOTE)
         L.append("")
 
+    if doc.get("highlights"):
+        sec("三句话看懂")
+        for i, x in enumerate(doc["highlights"], 1):
+            L.append(f"{i}. {x}")
+        L.append("")
+
     mt = doc.get("matrix")
     if mt:
         sec("时间窗矩阵")
@@ -471,7 +505,7 @@ def to_md(doc):
             L.append("")
 
     if doc.get("shijia"):
-        sec("时家四术（分工与断语）")
+        sec("时家五术（分工与断语）")
         L.append("| 术法 | 负责档位 | 盘 | 方向 | 断语 |")
         L.append("|---|---|---|---|---|")
         for s in doc["shijia"]:
@@ -480,6 +514,14 @@ def to_md(doc):
         for s in doc["shijia"]:
             if s["角色"]:
                 L.append(f"- **{s['术']}**：{s['角色']}")
+        L.append("")
+
+    if doc.get("terms"):
+        sec("术语小抄")
+        L.append("| 术语 | 白话解释 | 本盘取值 |")
+        L.append("|---|---|---|")
+        for t in doc["terms"]:
+            L.append(f"| {t['词']} | {t['义']} | {t['盘'] or '—'} |")
         L.append("")
 
     sec("原文依据")
@@ -709,6 +751,11 @@ font-size:9.6pt;line-height:1.9}
 .win .bh{margin:2mm 0 0;padding-top:2mm;border-top:1pt dotted var(--line2);
 color:var(--fox-deep);font-size:9.2pt}
 .buy-ok{margin:1mm 0 3mm}
+/* 「三句话看懂」：与白话章引导句同一套视觉语言，但更紧凑 */
+.hl{background:var(--fox-soft);border:1pt solid var(--line2);border-left:2.4mm solid var(--fox);
+border-radius:1.6mm;padding:2mm 4mm;box-shadow:1.4mm 1.4mm 0 var(--drop)}
+.hl .buy-ok{margin:0;padding-left:5mm}
+.hl li{margin:1.6mm 0;font-size:9.8pt;line-height:1.9}
 /* 白话章引导句：比正文重一点，但不抢标题 */
 .intro-lead{font-size:10.4pt;line-height:2;color:var(--ink);background:var(--fox-soft);
 border-left:2.4mm solid var(--fox);border-radius:1.6mm;padding:3mm 4mm;margin:0 0 3mm}
@@ -890,6 +937,10 @@ def to_html(doc):
         parts.append(f'<style>{dg.get("css", "")}</style>'
                      f'<div class="pan-diagram">{dg.get("html", "")}</div>')
 
+    if doc.get("highlights"):
+        lis = "".join(f"<li>{_e(x)}</li>" for x in doc["highlights"])
+        parts.append(f"<h2>三句话看懂</h2><div class=\"hl\"><ol class=\"buy-ok\">{lis}</ol></div>")
+
     mt = doc.get("matrix")
     if mt:
         parts.append("<h2>时间窗矩阵</h2>")
@@ -934,7 +985,7 @@ def to_html(doc):
                 f'{txt}<ul class="win-l">{items}{gua}{dat}</ul>{bh}</div>')
 
     if doc.get("shijia"):
-        parts.append("<h2>时家四术（分工与断语）</h2>")
+        parts.append("<h2>时家五术（分工与断语）</h2>")
         parts.append('<p class="ev">这四术都以「占时」立盘、不含标的与周期：同一占时必然同盘，'
                      '故各起一盘，再按取象分工对应到各自负责的档位——改时重起等于篡改起课时刻，不做。</p>')
         rows = "".join(
@@ -945,7 +996,15 @@ def to_html(doc):
             for s in doc["shijia"])
         parts.append(f"<table>{rows}</table>")
 
+    if doc.get("terms"):
+        rows = "".join(
+            f'<tr><th>{_e(t["词"])}</th><td>{_e(t["义"])}'
+            f'<span class="ev">本盘：{_e(t["盘"] or "—")}</span></td></tr>'
+            for t in doc["terms"])
+        parts.append(f"<h2>术语小抄</h2><table>{rows}</table>")
+
     parts.append("<h2>原文依据</h2>")
+
     if doc["quotes"]:
         for q in doc["quotes"]:
             if q["quote"]:

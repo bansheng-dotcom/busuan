@@ -34,9 +34,14 @@ CLI_SHUAFA = {
 }
 
 _JSON_BANNER = ("【盘面事实层 JSON】", "【多窗盘面事实层 JSON】", "schema=")
-_NOISE = ("[gate]", "[小六壬]", "警告：")
-
-# 通用边界：不碰价格/数额/买卖，不替代专业判断
+# 程序性噪声：命令行、seed、重放提示，一概不进报告
+_NOISE = ("[gate]", "[小六壬]", "警告：", "seed=", "重放", "python scripts", "--json", "--out")
+# 盘面表格行（六神爻表、爻画）属于事实，不该被当成断语
+_NOISE_ANY = ("seed=", "重放", "铜钱摇", "自下而上", "━", "六神 爻位", "schema=",
+              "六神", "爻位", "爻画")
+_YAO_ROW = re.compile(r"^(青龙|白虎|朱雀|玄武|勾陈|腾蛇)\s*(初|二|三|四|五|上)爻")
+# 这些「键：值」不是盘面字段，而是断语/应期，归到 claims
+_CLAIM_KEYS = ("断语", "结论", "吉凶", "判", "断法", "综合", "用神", "世应", "评分", "分段推理")
 LIMITATION = ("本报告只呈现该术在本次盘面能断的范围（倾向、关系、应期提示）；"
               "不得由卦象推断具体价格、金额、点位、买卖指令或替代医疗/法律/投资等专业判断。")
 
@@ -62,6 +67,8 @@ def _split(text):
             continue
         if any(ln.startswith(b) for b in _NOISE):
             continue
+        if any(b in ln for b in _NOISE_ANY) or _YAO_ROW.match(ln):
+            continue
         if any(b in ln for b in _JSON_BANNER):
             skip_json = True
             continue
@@ -74,32 +81,115 @@ def _split(text):
         m = re.match(r"^([^：:]{2,16})[：:](.+)$", ln)
         if m and not ln.startswith(("http", "→")):
             k = re.sub(r"[【】\[\]［］]", "", m.group(1)).strip()
-            kv.append((k, m.group(2).strip()))
+            v = m.group(2).strip()
+            # 断语类不占盘面事实的位置；同名键只留最后一次（如「用神」会在多处出现）
+            if any(x in k for x in _CLAIM_KEYS):
+                prose.append(f"{k}：{v}" if len(k) > 2 else v)
+            else:
+                kv.append((k, v))
         elif len(ln) >= 12 and not ln.startswith(("+", "-", "|", "=")):
             prose.append(ln)
-    return kv, prose
+    # 事实去重：同名键以后出现的为准（后面的读数更完整）
+    merged, order = {}, []
+    for k, v in kv:
+        if k not in order:
+            order.append(k)
+        merged[k] = v
+    return [(k, merged[k]) for k in order], prose
 
 
 # 哪些「键：值」行本身是断语（该进 claims，而不是只当事实）
-_CLAIM_KEYS = ("断语", "结论", "吉凶", "判", "断法", "综合")
+
+
+# 术语小抄：只解释本盘真出现的词，避免堆词典
+TERMS = {
+    "用神": "六爻里代表所问之事的那个六亲（问财看妻财、问事业看官鬼、问文书看父母）",
+    "妻财": "代表钱、财物、收益的那一爻",
+    "官鬼": "代表压力、约束、疾病、政策的那一爻",
+    "兄弟": "代表劫财、竞争、同辈",
+    "子孙": "代表生财之源、福气、解忧之物",
+    "父母": "代表文书、房子、消息、长辈",
+    "世爻": "代表你自己（或你这一方）",
+    "应爻": "代表对方、市场、外部环境",
+    "旬空": "这一爻暂时落空：事情虚而未实，出了这旬才填实",
+    "月破": "被月令冲掉，力量受损，像被戳破的气球",
+    "动爻": "会变的爻，一动就生变，事情往往由它起",
+    "旺衰": "用神在这段时间的力量（旺/相/休/囚/死）",
+    "六冲": "六爻的冲卦，波动大、来得快去得也快",
+    "体用": "梅花里「体」是你与持仓，「用」是对方与外部反馈，看两者谁生谁克",
+    "体卦": "梅花里代表自己一方的卦",
+    "用卦": "梅花里代表对方一方的卦",
+    "互卦": "过程：事情中间会怎么走",
+    "变卦": "结果：事情最后变成什么",
+    "落宫": "小六壬掐到的宫位，定快慢吉凶（大安/留连/速喜/赤口/小吉/空亡）",
+    "三传": "大六壬的初传/中传/末传，对应开头/中段/结尾",
+    "格局": "某术法里成型的组合名（如「八专」「稼穑」），代表一类特征",
+    "值使": "奇门当值的门，代表事情推进的通道；门吉则路通",
+    "生门": "奇门八门之一，主生机与财路",
+    "甲子戊": "奇门里的财神（戊为钱财之象）",
+    "四位": "金口诀的人元/贵神/将神/地分，对应天时/外力/财/地",
+    "五动": "金口诀的财动/贼动/妻动/鬼动/官动，是四位生克的成型判断",
+    "建除": "择日十二神（建除满平定执破危成收开闭），配黄道黑道判当日宜忌",
+    "黄道": "吉日；对立面是黑道（凶日）",
+    "日主": "八字里代表你自己的那个天干",
+    "命宫": "紫微/七政里代表这盘核心的宫位",
+    "大限": "十年一步的运势段落",
+    "流年": "当年的运势",
+    "岁运": "八字里的流年与大运",
+}
+
+_SEG_RE = re.compile(r"^(.{1,12}?)[（(]([^)）]{1,8})[)）][：:]\s*(.+)$")
+
+
+def find_terms(text):
+    """从终端输出里挑出真出现的术语，并尽量带出它在盘上的取值。"""
+    kv, _ = _split(text)
+    out = []
+    for term, mean in TERMS.items():
+        if term not in text:
+            continue
+        hit = ""
+        for k, v in kv:
+            if term in k:
+                hit = v[:40]
+                break
+        out.append({"词": term, "义": mean, "盘": hit})
+    # 有盘上取值的排前面（读起来才有对照）；无取值的只留 2 条补充
+    out.sort(key=lambda x: (not x["盘"],))
+    withv = [x for x in out if x["盘"]]
+    nov = [x for x in out if not x["盘"]][:2] if withv else [x for x in out if not x["盘"]][:4]
+    return (withv + nov)[:6]
+
+
+def parse_segments(text):
+    """解析【分段推理】区块：段名（吉/凶/中）：说明。"""
+    out, inside = [], False
+    for raw in (text or "").splitlines():
+        ln = _clean(raw)
+        if ln.startswith("【分段推理】") or "分段推理" in ln[:8]:
+            inside = True
+            continue
+        if inside and ln.startswith("【"):
+            inside = False
+        if not inside:
+            continue
+        m = _SEG_RE.match(ln)
+        if m:
+            v = m.group(2)
+            out.append({"name": m.group(1).strip(),
+                        "verdict": "吉" if "吉" in v else ("凶" if "凶" in v else "中"),
+                        "detail": m.group(3).strip()})
+    return out[:8]
 
 
 def payload_from_text(shufa, text, question="", moment="", title=None):
     """终端摘要 → duan-v1 payload。facts 取键值行，claims 取断语行，二者不重复。"""
     kv, prose = _split(text)
 
-    facts = [{"name": k, "value": v} for k, v in kv[:20]]
+    facts = [{"name": k, "value": v} for k, v in kv[:18]]
     claims, seen = [], set()
-    for k, v in kv:
-        if any(x in k for x in _CLAIM_KEYS):
-            t = f"{k}：{v}" if len(k) > 2 else v
-            if t not in seen:
-                seen.add(t)
-                claims.append({"text": t,
-                               "evidence": [{"type": "rule", "ref": f"{shufa}.{k}"}],
-                               "confidence": "中"})
     for p in prose:
-        if p in seen:
+        if p in seen or len(p) < 8:
             continue
         seen.add(p)
         claims.append({
@@ -127,15 +217,38 @@ def payload_from_text(shufa, text, question="", moment="", title=None):
     qu = _pick("趋吉", "宜", "吉法") or "按上文断语里「顺」的那一侧安排节奏"
     bi = _pick("避凶", "忌", "凶法") or "按上文断语里「滞/克」的那一侧留出退路"
     baihua_last = prose[-1] if prose else ""
+
+    # 三句话看懂：一句结论 + 一条最具体的断语 + 应期。给不读长文的人一个入口。
+    def _is_key(p):
+        return any(w in p for w in ("结论", "评分", "吉凶", "综合", "旺衰", "世应", "断：", "判"))
+
+    hl = []
+    for p in prose:
+        if _is_key(p) and len(p) <= 60:
+            hl.append(p)
+            break
+    if not hl and kv:
+        hl.append(f"{kv[0][0]}：{kv[0][1]}")
+    for p in prose:
+        if p not in hl and 12 <= len(p) <= 70:
+            hl.append(p)
+            break
+    hl.append(f"应期：{timing_text}" if timing_text
+              else "应期：本术未给刻度，到点只看断语里的信号是否兑现。")
+
     return {
         "schema": "duan-v1",
         "method": title or f"{shufa}（通用报告产线）",
         "meta": {
             "方法": f"{shufa}（通用报告产线）",
-            "占期": moment or _dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
-            "问事": question or "本次所问之事",
+            "占期": moment or _pick("占时", "时间", "干支") or
+                    _dt.datetime.now().strftime("%Y-%m-%d %H:%M"),
+            "问事": question or _pick("问事", "所问") or "本次所问之事",
             "综合结论": kv[0][1] if kv else f"{shufa}盘面见下",
         },
+        "highlights": hl[:3],
+        "terms": find_terms(text),
+        "segments": parse_segments(text),
         "facts": facts,
         "claims": claims,
         "timing": timing,
