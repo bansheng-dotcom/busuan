@@ -2,7 +2,7 @@
 """定位典籍语料目录。
 
 知识库的唯一权威来源是 Git 仓库：
-  https://github.com/bansheng-dotcom/busuan/tree/main/国学czhengli
+  https://github.com/bansheng-dotcom/yaohu-tuzhi/tree/main/国学czhengli
 运行技能需要典籍/案例原文时，直接去该仓库取（脚本自动稀疏克隆到本地缓存后检索）。
 
 获取顺序：
@@ -25,7 +25,7 @@ import subprocess
 import sys
 
 _MARKER = "三命通会"
-_REPO = os.environ.get("YAOHU_REPO", "https://github.com/bansheng-dotcom/busuan.git")
+_REPO = os.environ.get("YAOHU_REPO", "https://github.com/bansheng-dotcom/yaohu-tuzhi.git")
 _CACHE = os.environ.get("YAOHU_CACHE") or os.path.join(
     os.path.expanduser("~"), ".cache", "yaohu-tuzhi")
 

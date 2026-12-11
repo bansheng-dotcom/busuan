@@ -24,7 +24,7 @@ description: 爻狐涂知（中国传统术数占卜）。当用户要起卦、�
 
 ## 二、典籍库（只用 txt，全文检索）
 
-**知识库以 Git 仓库为准**：https://github.com/bansheng-dotcom/busuan/tree/main/国学czhengli （正文 `国学czhengli/txt/`，命名 `[术数]/[易藏]/[道藏]/[其他] 书名.txt`；案例库 `国学czhengli/txt/案例库/`）。**运行技能需要原文时，直接去该仓库取**，不要凭记忆或编造经文。
+**知识库以 Git 仓库为准**：https://github.com/bansheng-dotcom/yaohu-tuzhi/tree/main/国学czhengli （正文 `国学czhengli/txt/`，命名 `[术数]/[易藏]/[道藏]/[其他] 书名.txt`；案例库 `国学czhengli/txt/案例库/`）。**运行技能需要原文时，直接去该仓库取**，不要凭记忆或编造经文。
 
 > **获取顺序**：① 环境变量 `YAOHU_CORPUS`（显式指定已下载语料）；② **从 Git 仓库获取（默认）**——脚本自动 `git clone --depth 1 --filter=blob:none --sparse`，只取 `国学czhengli/txt`，缓存到 `~/.cache/yaohu-tuzhi/corpus` 复用；③ 仓库不可达时才回退本地副本（技能目录 / 上级目录 / 当前工作目录下的 `国学czhengli/txt`）。
 > **先定位再检索**：不确定路径时，先跑 `python scripts/libs/util/corpus.py` 打印语料绝对路径，再 `Grep` / `Read` 该目录（案例在 `<语料路径>/案例库/`）。仓库与本地都取不到时明说「知识库未就位」，不要编造经文。
