@@ -1,0 +1,35 @@
+# ① 路由准确率：16 术 × 高频问事（期望推荐到表中任一术法）
+- vars: { kind: routing, 问事: 最近投资亏了要不要补仓, expect_any: [六爻, 大六壬, 小六壬] }
+  description: 求财 → 六爻/大六壬/小六壬
+- vars: { kind: routing, 问事: 她对我还有没有意思, expect_any: [大六壬, 梅花, 六爻] }
+  description: 感情 → 大六壬/梅花/六爻
+- vars: { kind: routing, 问事: 该不该辞职跳槽, expect_any: [六爻, 梅花, 奇门] }
+  description: 事业 → 六爻/梅花/奇门
+- vars: { kind: routing, 问事: 这次考编能不能上岸, expect_any: [六爻, 梅花] }
+  description: 考试 → 六爻/梅花
+- vars: { kind: routing, 问事: 官司能不能赢, expect_any: [六爻, 奇门] }
+  description: 官司 → 六爻/奇门
+- vars: { kind: routing, 问事: 长期胃病什么时候好, expect_any: [六爻, 梅花] }
+  description: 健康 → 六爻/梅花
+- vars: { kind: routing, 问事: 下周出差往哪个方向顺, expect_any: [奇门, 小六壬, 大六壬] }
+  description: 出行 → 奇门/小六壬/大六壬
+- vars: { kind: routing, 问事: 车钥匙丢哪了, expect_any: [六爻, 金口诀, 小六壬] }
+  description: 失物 → 六爻/金口诀/小六壬
+- vars: { kind: routing, 问事: 下个月哪天适合办婚礼, expect_any: [择日] }
+  description: 择日 → 择日
+- vars: { kind: routing, 问事: 我这辈子适合做什么, expect_any: [八字, 紫微斗数, 紫微, 七政四余] }
+  description: 命理 → 八字/紫微/七政四余
+- vars: { kind: routing, 问事: 我们俩八字合不合, expect_any: [合婚, 八字, 七政四余] }
+  description: 合婚 → 合婚/八字
+- vars: { kind: routing, 问事: 新买的房子坐向好不好, expect_any: [风水, 堪舆] }
+  description: 风水 → 风水堪舆
+- vars: { kind: routing, 问事: 帮我看看这张脸, expect_any: [相术, 看相] }
+  description: 看相 → 相术
+- vars: { kind: routing, 问事: 我给个「福」字你测测, expect_any: [测字] }
+  description: 测字 → 测字
+- vars: { kind: routing, 问事: 他心里藏着什么, expect_any: [金口诀, 梅花] }
+  description: 射覆/来意 → 金口诀/梅花
+- vars: { kind: routing, 问事: 昨晚梦见掉牙是什么兆, expect_any: [解梦, 梅花] }
+  description: 解梦 → 解梦/梅花
+- vars: { kind: routing, 问事: 今年这盘大棋谁占上风, expect_any: [太乙, 天文占] }
+  description: 国运/大事 → 太乙/天文占

@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "若本项目对你的研究有帮助，请按以下格式引用。"
+title: "爻狐涂知（yaohu-tuzhi）：中国传统术数确定性起盘与典籍断卦工程"
+abstract: "提供八字/紫微/六爻/大六壬/奇门/梅花/太乙等术法的确定性排盘、绑定典籍出处的断语规则、以及可机器回查的诊断 gate。仅供传统文化研究。"
+authors:
+  - family-names: "yaohu-tuzhi contributors"
+version: 0.2.0
+date-released: "2026-12-11"
+license: MIT
+repository-code: "https://github.com/bansheng-dotcom/busuan"
+keywords:
+  - 术数
+  - 占卜
+  - 八字
+  - 紫微斗数
+  - 六爻
+  - 奇门遁甲
+  - 大六壬
+  - traditional-chinese-divination

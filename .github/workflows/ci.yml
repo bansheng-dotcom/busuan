@@ -1,0 +1,73 @@
+name: "CI"
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    name: ${{ matrix.os }} / py${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.12", "3.13"]
+    defaults:
+      run:
+        working-directory: 爻狐涂知
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: 安装依赖
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: 架构守护（依赖只向内）
+        run: python tests/architecture_test.py
+
+      - name: 文档路径守护（死引用必须为 0）
+        run: python tests/doc_path_test.py
+
+      - name: 全量回归
+        run: python tests/regression_test.py
+
+      - name: 结构化诊卦回归
+        run: python tests/review_structured_regression.py
+
+      - name: cast 交付 gate 回归
+        run: python tests/gatewrap_regression.py
+
+      - name: 金标 / 对抗 / 泄漏回归（冻结哈希）
+        run: python tests/gold_regression.py
+
+      - name: 用神表覆盖率与出处回查
+        run: python tests/yongshen_coverage_regression.py
+
+      - name: 应期 / 取象 / 互参 / 盘诊 / 对抗扩术
+        run: python tests/judge_modules_regression.py
+
+      - name: 七术断语规则
+        run: python tests/duanyu_regression.py
+
+      - name: 诊断线（错因库 / 校准 / 证据链 / 案例 A/B）
+        run: python tests/diagnostics_regression.py
+
+      - name: 后验闭环（哈希锁 / 一次裁决 / 保守校准 / 基线）
+        run: python tests/outcome_loop_regression.py
+
+      - name: 分段推理链（六壬/紫微/梅花 复合规则）
+        run: python tests/reasoning_chain_regression.py
+
+      - name: 双格式报告（Markdown + 自包含 HTML）
+        run: python tests/report_regression.py
+
+      - name: 典籍索引校验
+        run: python scripts/classical_search.py --validate
+        continue-on-error: true

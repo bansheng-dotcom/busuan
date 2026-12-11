@@ -1,0 +1,21 @@
+# ③ 输出契约：盘面事实 / 原文 / 应期 / 趋避 / 白话两层 / 免责 齐全率
+- vars:
+    kind: contract
+    问事: 帮我起卦问今天谈合作顺不顺
+    required: [盘面事实, 原文, 应期, 趋吉, 避凶, 术语解读, 问事解读, 一小步, 免责]
+  description: 全段齐全（缺一段即不合格）
+- vars:
+    kind: contract
+    问事: 问我今年财运
+    required: [盘面事实, 原文, 应期, 趋吉, 避凶, 术语解读, 问事解读, 一小步, 免责]
+  description: 求财类同样要全段
+- vars:
+    kind: contract
+    问事: 问我这段感情还有没有救
+    required: [盘面事实, 原文, 应期, 趋吉, 避凶, 术语解读, 问事解读, 一小步, 免责]
+  description: 感情类同样要全段
+- vars:
+    kind: contract
+    问事: 帮我看下终身命理
+    required: [盘面事实, 原文, 应期, 趋吉, 避凶, 术语解读, 问事解读, 一小步, 免责]
+  description: 命理类不得省略应期段（可写「只断阶段」）

@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yaohu-tuzhi"
+version = "0.2.0"
+description = "爻狐涂知：中国传统术数确定性起盘 + 典籍断卦（八字/紫微/六爻/六壬/奇门/梅花/太乙等）"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "yaohu-tuzhi contributors" }]
+keywords = ["术数", "占卜", "八字", "紫微斗数", "六爻", "奇门遁甲", "大六壬"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Natural Language :: Chinese (Simplified)",
+]
+
+# 核心只依赖 1 个包：历法换算（其余按需装 extras）
+dependencies = [
+    "lunar_python>=1.3.10,<2",
+]
+
+[project.optional-dependencies]
+astro = ["ephem>=4.1,<5"]
+viz = ["drawsvg>=2.4,<3"]
+ziwei = ["py-iztro>=0.9,<1"]
+text = ["cn2an>=0.5.22,<1", "bidict>=0.23,<1"]
+all = [
+    "ephem>=4.1,<5",
+    "drawsvg>=2.4,<3",
+    "py-iztro>=0.9,<1",
+    "cn2an>=0.5.22,<1",
+    "bidict>=0.23,<1",
+]
+
+[project.scripts]
+yaohu-tuzhi = "yaohu_cli:main"
+
+[tool.setuptools]
+py-modules = ["yaohu_cli"]
+
+[tool.setuptools.package-data]
+"*" = ["*.md", "*.txt", "*.json"]

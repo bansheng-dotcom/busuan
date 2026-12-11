@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://yaohu-tuzhi.local/schemas/panfact.schema.json",
+  "title": "盘面事实层（panfact）",
+  "description": "所有术法 cast --json / pan_json 的公共契约。只描述「盘」，不含吉凶结论。",
+  "type": "object",
+  "required": ["schema", "确定性", "limitation"],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "pattern": "-panfact-v1$",
+      "description": "形如 xiaoliuren-panfact-v1 / bazi-panfact-v1"
+    },
+    "确定性": {
+      "type": "array",
+      "description": "各计算方面的确定性标注（Det/Sto/Und）",
+      "items": {
+        "type": "object",
+        "required": ["aspect", "status", "note"],
+        "properties": {
+          "aspect": { "type": "string" },
+          "status": { "type": "string", "enum": ["Det", "Sto", "Und"] },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "limitation": {
+      "type": "string",
+      "minLength": 8,
+      "description": "本盘面事实「不得被用来推断什么」"
+    }
+  }
+}

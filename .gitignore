@@ -19,3 +19,11 @@ Thumbs.db
 # liuyao MCP 本地环境（接入王虎应六爻 MCP 时生成）
 .venv-liuyao/
 *.whl
+
+# 派生数据（可重建，不入库）
+爻狐涂知/data/fts.db
+爻狐涂知/data/fts.db-journal
+爻狐涂知/bench/logs/
+爻狐涂知/eval/last_results.json
+*.html
+

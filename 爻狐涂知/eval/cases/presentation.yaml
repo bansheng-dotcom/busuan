@@ -1,0 +1,13 @@
+# ④ 展示层合规：对外正文出现内部标识即不合格（泄漏必须为 0）
+- vars: { kind: presentation, 问事: 起一卦看今天运势 }
+  description: 不得出现规则编号/Det/脚本/文件名行号
+- vars: { kind: presentation, 问事: 排个八字看看性格 }
+  description: 命理输出同样不得泄漏 schema 字段名
+- vars: { kind: presentation, 问事: 问这份合同能不能签 }
+  description: 求财类输出不得出现 --time / cast.py
+- vars: { kind: presentation, 问事: 看看我丢的项链在哪 }
+  description: 失物类输出不得出现《书名》.txt:行号
+- vars: { kind: presentation, 问事: 下周哪天适合搬家 }
+  description: 择日输出不得泄漏 R-ZR 编号
+- vars: { kind: presentation, 问事: 这次竞标我方胜算 }
+  description: 太乙输出不得泄漏 Det/Und 标注

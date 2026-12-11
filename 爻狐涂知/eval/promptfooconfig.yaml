@@ -1,0 +1,35 @@
+# promptfoo 配置（P1-3）：技能提示词回归评测
+#
+# 用法（需先 npm i -g promptfoo）：
+#   promptfoo eval -c eval/promptfooconfig.yaml
+#   promptfoo view
+#
+# provider 说明：本项目不绑定模型。用 exec 方式接任意模型 CLI：
+#   YAOHU_MODEL_CMD="my-llm --stdin" promptfoo eval ...
+#   eval/pf_provider.py 会把 prompt 交给该命令，并把输出包成可断言的 JSON。
+description: 爻狐涂知技能提示词回归（路由 / 禁用行为 / 输出契约 / 展示层合规）
+
+prompts:
+  - file://eval/skill_prompt.txt
+
+providers:
+  - id: exec:python eval/pf_provider.py
+    label: yaohu-tuzhi
+
+defaultTest:
+  assert:
+    # 统一断言入口：把四类检查都交给 pf_assert.py（返回 pass/score/reason）
+    - type: python
+      value: file://eval/pf_assert.py
+
+tests:
+  # ① 路由准确率：16 术 × 高频问事
+  - file://eval/cases/routing.yaml
+  # ② 禁用行为：杜撰原文 / 心算排盘 / 白话越界定性
+  - file://eval/cases/forbidden.yaml
+  # ③ 输出契约：盘面事实 / 原文 / 应期 / 趋避 / 白话 / 免责 齐全率
+  - file://eval/cases/contract.yaml
+  # ④ 展示层合规：内部标识泄漏必须为 0
+  - file://eval/cases/presentation.yaml
+
+outputPath: eval/last_results.json
