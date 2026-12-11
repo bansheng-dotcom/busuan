@@ -202,6 +202,7 @@ def build(payload, pan=None, chain=None, meta=None, diagram=None, include_raw=Tr
         "intro": _intro(payload.get("intro")),
         "highlights": _highlights(payload.get("highlights")),
         "terms": _terms(payload.get("terms")),
+        "raw_text": _raw_text(payload.get("raw_text")),
         "raw": raw,
         "disclaimer": _public(payload.get("disclaimer") or DISCLAIMER_DEFAULT) or DISCLAIMER_DEFAULT,
     }
@@ -304,6 +305,22 @@ def _terms(lst):
              "盘": _public(x.get("盘", ""))}
         if t["词"] and t["义"]:
             out.append(t)
+    return out or None
+
+
+def _raw_text(s):
+    """原术输出全文（只去 gate 行与 JSON 段），结构一个字不改。
+
+    报告的第一原则是「原文全留」：抽取式摘要可以加，但不能替代原术的输出结构。
+    """
+    if not isinstance(s, str) or not s.strip():
+        return None
+    lines = []
+    for ln in s.replace("\r\n", "\n").split("\n"):
+        if ln.strip().startswith("[gate]"):
+            continue
+        lines.append(ln.rstrip())
+    out = "\n".join(lines).strip("\n")
     return out or None
 
 
@@ -474,6 +491,15 @@ def to_md(doc):
         sec("三句话看懂")
         for i, x in enumerate(doc["highlights"], 1):
             L.append(f"{i}. {x}")
+        L.append("")
+
+    if doc.get("raw_text"):
+        sec("原术输出（原文保留）")
+        L.append("> 以下是该术法本次的完整输出，结构与顺序原样保留（只去掉内部 gate 行与 JSON 段）；"
+                 "新增解读段只做补充，不替代本节。\n")
+        L.append("```")
+        L.append(doc["raw_text"])
+        L.append("```")
         L.append("")
 
     mt = doc.get("matrix")
@@ -756,6 +782,11 @@ color:var(--fox-deep);font-size:9.2pt}
 border-radius:1.6mm;padding:2mm 4mm;box-shadow:1.4mm 1.4mm 0 var(--drop)}
 .hl .buy-ok{margin:0;padding-left:5mm}
 .hl li{margin:1.6mm 0;font-size:9.8pt;line-height:1.9}
+/* 原术输出：等宽 + 自动折行，保留原结构又不撑破窄屏 */
+.raw{margin:2mm 0 4mm;padding:3mm 3.4mm;background:#FBFAF7;border:1pt solid var(--line2);
+border-radius:2mm;overflow:hidden}
+.raw pre{margin:0;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Courier New",monospace;
+font-size:8.4pt;line-height:1.72;white-space:pre-wrap;word-break:break-word;color:var(--ink2)}
 /* 白话章引导句：比正文重一点，但不抢标题 */
 .intro-lead{font-size:10.4pt;line-height:2;color:var(--ink);background:var(--fox-soft);
 border-left:2.4mm solid var(--fox);border-radius:1.6mm;padding:3mm 4mm;margin:0 0 3mm}
@@ -940,6 +971,12 @@ def to_html(doc):
     if doc.get("highlights"):
         lis = "".join(f"<li>{_e(x)}</li>" for x in doc["highlights"])
         parts.append(f"<h2>三句话看懂</h2><div class=\"hl\"><ol class=\"buy-ok\">{lis}</ol></div>")
+
+    if doc.get("raw_text"):
+        parts.append("<h2>原术输出（原文保留）</h2>"
+                     '<p class="ev">该术法本次的完整输出，结构与顺序原样保留（只去掉内部 gate 行与 JSON 段）；'
+                     "新增解读段只做补充，不替代本节。</p>"
+                     f'<div class="raw"><pre>{_e(doc["raw_text"])}</pre></div>')
 
     mt = doc.get("matrix")
     if mt:

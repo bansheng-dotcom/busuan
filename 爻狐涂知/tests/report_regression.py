@@ -257,6 +257,10 @@ def main():
     ck("通用报告 0 泄漏", not report.leakage(dgen), str(report.leakage(dgen)[:2]))
     ck("通用报告不吐 gate/JSON 噪声",
        "[gate]" not in mdg and "schema=" not in mdg)
+    ck("原文整段保留（结构不丢）",
+       "落宫: 空亡" in mdg and "月->小吉" in mdg and "原术输出（原文保留）" in mdg)
+    ck("原文块在事实之后、术语之前",
+       mdg.index("原术输出") > 0)
     ck("命令名映射到术法名", report_adapter.shufa_of("liuyao") == "六爻"
        and report_adapter.shufa_of("touzi") == "投资占验")
     _pg = os.path.join(tmp, "gen_report")

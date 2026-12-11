@@ -182,6 +182,25 @@ def parse_segments(text):
     return out[:8]
 
 
+def full_text(text):
+    """原术输出全文：除了 gate 行与 JSON 段，一个字都不删。
+
+    报告第一原则是「原文全留」——抽取式摘要可以加，不能替代原有的输出结构。
+    """
+    out, skip_json = [], False
+    for raw in (text or "").replace("\r\n", "\n").split("\n"):
+        ln = raw.rstrip()
+        if ln.strip().startswith("[gate]"):
+            continue
+        if any(b in ln for b in _JSON_BANNER):
+            skip_json = True
+            continue
+        if skip_json:
+            continue
+        out.append(ln)
+    return "\n".join(out).strip("\n")
+
+
 def payload_from_text(shufa, text, question="", moment="", title=None):
     """终端摘要 → duan-v1 payload。facts 取键值行，claims 取断语行，二者不重复。"""
     kv, prose = _split(text)
@@ -249,6 +268,7 @@ def payload_from_text(shufa, text, question="", moment="", title=None):
         "highlights": hl[:3],
         "terms": find_terms(text),
         "segments": parse_segments(text),
+        "raw_text": full_text(text),
         "facts": facts,
         "claims": claims,
         "timing": timing,
