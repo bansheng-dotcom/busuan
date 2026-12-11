@@ -197,18 +197,42 @@ def pan_fact(pan):
     }
 
 
-# —— 时家四术：只以「占时」立盘，不含标的信息 ——
-SHIJIA_METHODS = ("小六壬", "大六壬", "奇门", "金口诀")
+# —— 时家五术：只以「占时」立盘，不含标的信息 ——
+SHIJIA_METHODS = ("小六壬", "大六壬", "奇门", "金口诀", "择日")
+
+
+def _trading_days(dt, n):
+    """占时之后的 n 个交易日（周末跳过；不含节假日，与 WINDOWS 的刻度口径一致）。"""
+    out, d, got = [], dt, 0
+    while got < n:
+        d = d + _dt.timedelta(days=1)
+        if d.weekday() >= 5:
+            continue
+        out.append({"日期": d.strftime("%Y-%m-%d"), "日": d.strftime("%m-%d"),
+                    "星期": "一二三四五六日"[d.weekday()]})
+        got += 1
+    return out
+
+
+def _zeri_days(dt, n=5):
+    """逐日取建除十二神与黄道黑道（择日·日级宜忌）。"""
+    from pan import zeri
+    out = []
+    for x in _trading_days(dt, n):
+        y, m, d = (int(v) for v in x["日期"].split("-"))
+        out.append({**x, "建除": zeri.get_jian_chu(y, m, d),
+                    "黄道": zeri.get_huang_dao(y, m, d)})
+    return out
 
 
 def cast_shijia(dt=None, difen=None):
-    """起时家四术（小六壬 / 大六壬 / 奇门 / 金口诀），供投资占验做当下气机的横向印证。
+    """起时家五术（小六壬 / 大六壬 / 奇门 / 金口诀 / 择日），供投资占验做当下气机的横向印证。
 
-    为什么四术只起一次、不按窗重起
+    为什么五术只起一次、不按窗重起
     ------------------------------
-    这四术的盘由「占时」（金口诀另加地分）决定，不含标的与周期。同一占时必然同盘：
+    这五术的盘由「占时」（金口诀另加地分）决定，不含标的与周期。同一占时必然同盘：
     若为每个时间窗改一次时间再起，等于事后篡改起课时刻去凑结果，属自欺，也破坏可复现性。
-    故四术在占时上各起一盘，再按「取象分工」映射到对应时间窗（映射见 judge.touzi.SHIJIA）。
+    故五术在占时上各起一盘，再按「取象分工」映射到对应时间窗（映射见 judge.touzi.SHIJIA）。
     """
     from pan import liuren, qimen, jinkoujue, xiaoliuren
     import contextlib
@@ -222,7 +246,8 @@ def cast_shijia(dt=None, difen=None):
         qm = qimen.cast(dt)
         jk = jinkoujue.cast(dt, difen)
     return {"占时": dt.strftime("%Y-%m-%d %H:%M"),
-            "小六壬": xlr, "大六壬": lr, "奇门": qm, "金口诀": jk}
+            "小六壬": xlr, "大六壬": lr, "奇门": qm, "金口诀": jk,
+            "择日": _zeri_days(dt, 5)}
 
 
 def cast_multi(code, market="a", windows=None, dt=None, mode="auto", seed=None,

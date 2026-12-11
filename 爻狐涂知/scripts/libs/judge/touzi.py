@@ -310,6 +310,8 @@ SHIJIA = {
                "依据": "《六壬分类占断·求财》：青龙得位财喜临门、传财化鬼财休觅"},
     "奇门": {"覆盖": ("1m", "3m"), "角色": "时机与主客强弱（生门为财方、甲子戊为财神）",
              "依据": "《秘笈大全》占求财：甲子戊与生门落宫生、比则得"},
+    "择日": {"覆盖": ("3d", "1w"), "角色": "日级宜忌（建除十二神＋黄道黑道日）",
+             "依据": "《协纪辨方书》建除十二神与黄道黑道：开成满定除为吉，破危闭为凶"},
 }
 
 # 数据侧证据（MA5/10/20、MACD、近5/20日涨跌）≈20 交易日尺度，只与「1月」档对齐比较。
@@ -475,6 +477,43 @@ def _window_label(w):
     return WINDOW_SHORT.get(w) or WINDOWS.get(w, ("", 0))[0]
 
 
+def zeri_trend(days, n):
+    """择日·建除黄道 → 窗口内逐日宜忌统计。
+
+    为什么择日能管短线：它断的是「某一天宜不宜举事」，正好回答「这一档里动手顺不顺」。
+    只统计、不指名哪天动手——指到具体某天就成了买卖建议，越界。
+    """
+    from pan.zeri import JIAN_CHU_JI_XIONG, HUANG_DAO_JI_XIONG
+    sel = (days or [])[:n]
+    if not sel:
+        return {"术": "择日", "方向": "震荡", "强度": "弱", "置信": "低",
+                "依据": "未取到交易日序列，本术不出方向", "明细": [],
+                "引用": SHIJIA["择日"]["依据"], "角色": SHIJIA["择日"]["角色"]}
+    ji = xiong = 0
+    rows = []
+    for x in sel:
+        jc = JIAN_CHU_JI_XIONG.get(x["建除"], "平")
+        hd = HUANG_DAO_JI_XIONG.get(x["黄道"], "平")
+        bad = "凶" in jc or "凶" in hd
+        good = (jc == "吉") and ("吉" in hd)
+        mark = "凶" if bad else ("吉" if good else "平")
+        ji += mark == "吉"
+        xiong += mark == "凶"
+        rows.append({"日": x["日"], "建除": x["建除"], "黄道": x["黄道"], "判": mark})
+    total = len(sel)
+    if ji > xiong:
+        d = "偏涨"
+    elif xiong > ji:
+        d = "偏跌"
+    else:
+        d = "震荡"
+    st = "中" if abs(ji - xiong) / total >= 0.6 else "弱"
+    detail = "；".join(f"{r['日']}（{r['建除']}·{r['黄道']}）{r['判']}" for r in rows)
+    return {"术": "择日", "方向": d, "强度": st, "置信": "低",
+            "依据": f"未来{total}个交易日：吉{ji}／平{total - ji - xiong}／凶{xiong}——{detail}",
+            "明细": rows, "引用": SHIJIA["择日"]["依据"], "角色": SHIJIA["择日"]["角色"]}
+
+
 def _zs_text(zf):
     """值符值使 → 可读文本（引擎给的是 [门, 宫] 列表）。"""
     if not isinstance(zf, dict):
@@ -539,6 +578,7 @@ def judge_multi(multi):
     jk = jinkou_trend(shijia["金口诀"])
     lr_stage = liuren_stage(shijia["大六壬"])
     qm = qimen_trend(shijia["奇门"])
+    zj = {"3d": zeri_trend(shijia.get("择日"), 3), "1w": zeri_trend(shijia.get("择日"), 5)}
 
     rows, prev = [], None
     for pan in multi["窗口"]:
@@ -557,6 +597,8 @@ def judge_multi(multi):
             votes.append(xlr)
         if w in SHIJIA["金口诀"]["覆盖"]:
             votes.append(jk)
+        if w in SHIJIA["择日"]["覆盖"]:
+            votes.append({k: v for k, v in zj[w].items() if k not in ("明细", "角色")})
         for st in lr_stage:
             if st["窗"] == w:
                 votes.append({k: v for k, v in st.items() if k not in ("阶段", "窗")})
@@ -627,6 +669,8 @@ def judge_multi(multi):
         "奇门": {"排局": (shijia["奇门"].get("時家奇門") or {}).get("排局", "—"),
                   "值使": _zs_text((shijia["奇门"].get("時家奇門") or {}).get("值符值使")),
                   "方向": qm["方向"], "依据": qm["依据"], "角色": qm["角色"]},
+        "择日": {"逐日": zj["1w"]["明细"], "方向": f"3日{zj['3d']['方向']} / 5日{zj['1w']['方向']}",
+                  "依据": zj["1w"]["依据"], "角色": SHIJIA["择日"]["角色"]},
         "占时": shijia["占时"],
     }
 
@@ -680,7 +724,7 @@ def summary_multi(multi, res, sector=""):
                      f"{r['置信']}    {r['节点']}{mark}")
         lines.append(f"      六爻 {r['六爻卦']}｜梅花 {r['梅花卦']}")
     sj = res["时家"]
-    lines.append(f"  时家四术（{sj['占时']} 立盘，不按窗重起）：")
+    lines.append(f"  时家五术（{sj['占时']} 立盘，不按窗重起）：")
     lines.append(f"    · 小六壬：{sj['小六壬']['三宫']}，落{sj['小六壬']['落宫']} → {sj['小六壬']['方向']}")
     lines.append(f"    · 大六壬：{sj['大六壬']['三传']}（{sj['大六壬']['格局']}）"
                  f" → 近段{sj['大六壬']['分段'][0]['方向'] if sj['大六壬']['分段'] else '—'}"
@@ -688,6 +732,7 @@ def summary_multi(multi, res, sector=""):
                  f" / 末段{sj['大六壬']['分段'][2]['方向'] if len(sj['大六壬']['分段']) > 2 else '—'}")
     lines.append(f"    · 奇门：{sj['奇门']['排局']} → {sj['奇门']['方向']}（{sj['奇门']['依据']}）")
     lines.append(f"    · 金口诀：{sj['金口诀']['动']} → {sj['金口诀']['方向']}（{sj['金口诀']['依据']}）")
+    lines.append(f"    · 择日：{sj['择日']['方向']}（{sj['择日']['依据']}）")
     lines.append(f"  适配持有期：{res['适配持有期']['适配']}")
     lines.append(f"  不宜：{res['适配持有期']['不宜']}")
     if res["风险汇总"]:

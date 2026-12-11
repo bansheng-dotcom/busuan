@@ -98,7 +98,9 @@ def main():
     print("[7/8] 时家四术：只按占时立盘")
     sj1 = _silent(touzi.cast_shijia, t)
     sj2 = _silent(touzi.cast_shijia, t)
-    ok("四术齐全", all(k in sj1 for k in ("小六壬", "大六壬", "奇门", "金口诀")))
+    ok("五术齐全", all(k in sj1 for k in ("小六壬", "大六壬", "奇门", "金口诀", "择日")))
+    ok("择日逐日五日", len(sj1["择日"]) == 5
+       and all(x.get("建除") and x.get("黄道") for x in sj1["择日"]))
     ok("同占时同盘（不按窗重起）",
        sj1["大六壬"]["三傳"] == sj2["大六壬"]["三傳"]
        and sj1["小六壬"]["落宫"] == sj2["小六壬"]["落宫"]
@@ -113,6 +115,7 @@ def main():
        all(r["置信"] == "低" for r in mr["窗口"] if r["降级"]))
     cov = {r["时间窗"]: {v["术"] for v in r["术法"]} for r in mr["窗口"]}
     ok("3日档含小六壬与金口诀", {"小六壬", "金口诀"} <= cov["3d"], str(cov["3d"]))
+    ok("3日档含择日", "择日" in cov["3d"], str(cov["3d"]))
     ok("1月档含大六壬与奇门", {"大六壬", "奇门"} <= cov["1m"], str(cov["1m"]))
     ok("3月档有大六壬末段", "大六壬" in cov["3m"], str(cov["3m"]))
     ok("每窗都含六爻与梅花", all({"六爻", "梅花"} <= c for c in cov.values()))
@@ -134,7 +137,9 @@ def main():
     md_r, html_r = rp.to_md(doc), rp.to_html(doc)
     ok("报告含时间窗矩阵", "时间窗矩阵" in md_r and 'class="matrix"' in html_r)
     ok("报告含逐窗解读", "逐窗解读" in md_r and 'class="win"' in html_r)
-    ok("报告含术法分工", "时家四术" in md_r)
+    ok("报告含术法分工", "时家四术" in md_r or "时家五术" in md_r)
+    ok("报告含投资占卜白话章", "投资占卜（白话版）" in md_r and 'class="intro-lead"' in html_r)
+    ok("白话章含七术分工", all(k in md_r for k in ("六爻", "梅花", "小六壬", "金口诀", "大六壬", "奇门", "择日")))
     ok("报告含该不该买", "该不该买" in md_r and "适配持有期" in md_r)
     ok("报告六段齐全", not rp.check_sections(md_r, html_r), str(rp.check_sections(md_r, html_r)))
     ok("报告无 script", "<script" not in html_r.lower())

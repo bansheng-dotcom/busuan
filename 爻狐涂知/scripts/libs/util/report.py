@@ -193,6 +193,7 @@ def build(payload, pan=None, chain=None, meta=None, diagram=None, include_raw=Tr
         "shijia": _shijia(payload.get("shijia")),
         "holding": _pair(payload.get("holding"), ("适配", "不宜")),
         "buy": _buy(payload.get("buy")),
+        "intro": _intro(payload.get("intro")),
         "raw": raw,
         "disclaimer": _public(payload.get("disclaimer") or DISCLAIMER_DEFAULT) or DISCLAIMER_DEFAULT,
     }
@@ -262,6 +263,21 @@ def _buy(d):
     can = [_public(x) for x in (d.get("能回答") or []) if str(x).strip()]
     cannot = _public(d.get("不能回答", ""))
     return {"能回答": can, "不能回答": cannot} if (can or cannot) else None
+
+
+def _intro(d):
+    """「投资占卜（白话版）」章节：先讲清术法逻辑，再让人看数据。"""
+    if not isinstance(d, dict) or not (d.get("lead") or d.get("blocks")):
+        return None
+    return {
+        "lead": _public(d.get("lead", "")),
+        "blocks": [{"h": _public(b.get("h", "")), "p": _public(b.get("p", ""))}
+                   for b in (d.get("blocks") or []) if isinstance(b, dict)],
+        "table": [{"术": _public(x.get("术", "")), "白话": _public(x.get("白话", "")),
+                   "档": _public(x.get("档", ""))}
+                  for x in (d.get("table") or []) if isinstance(x, dict)],
+        "howto": [_public(x) for x in (d.get("howto") or []) if str(x).strip()],
+    }
 
 
 
@@ -395,6 +411,26 @@ def to_md(doc):
         n[0] += 1
         cn = _CN_NUM[n[0] - 1] if n[0] <= len(_CN_NUM) else str(n[0])
         L.append(f"## {cn}、{title}\n")
+
+    it = doc.get("intro")
+    if it:
+        sec("投资占卜（白话版）")
+        if it["lead"]:
+            L.append(it["lead"] + "\n")
+        for b in it["blocks"]:
+            L.append(f"### {b['h']}\n")
+            L.append(b["p"] + "\n")
+        if it["table"]:
+            L.append("| 术法 | 它像什么 | 管哪几档 |")
+            L.append("|---|---|---|")
+            for x in it["table"]:
+                L.append(f"| {x['术']} | {x['白话']} | {x['档']} |")
+            L.append("")
+        if it["howto"]:
+            L.append("**怎么读这份报告**\n")
+            for i, x in enumerate(it["howto"], 1):
+                L.append(f"{i}. {x}")
+            L.append("")
 
     if doc["facts"]:
         sec("盘面事实")
@@ -673,6 +709,10 @@ font-size:9.6pt;line-height:1.9}
 .win .bh{margin:2mm 0 0;padding-top:2mm;border-top:1pt dotted var(--line2);
 color:var(--fox-deep);font-size:9.2pt}
 .buy-ok{margin:1mm 0 3mm}
+/* 白话章引导句：比正文重一点，但不抢标题 */
+.intro-lead{font-size:10.4pt;line-height:2;color:var(--ink);background:var(--fox-soft);
+border-left:2.4mm solid var(--fox);border-radius:1.6mm;padding:3mm 4mm;margin:0 0 3mm}
+h3{font-family:var(--serif);font-size:11pt;margin:3.6mm 0 1.4mm;color:var(--ink)}
 details.trace{margin-top:9mm;border-top:1.4pt dotted var(--line2);padding-top:3.4mm}
 details.trace summary{cursor:pointer;color:var(--muted);font-size:8.6pt;letter-spacing:.08em}
 details.trace ol{font-size:8.6pt;color:var(--muted)}
@@ -824,6 +864,22 @@ def to_html(doc):
   <div class="kpis">{kpi_html}</div>
 </section>
 {f'<table>{mrows}</table>' if mrows else ''}""")
+
+    it = doc.get("intro")
+    if it:
+        parts.append("<h2>投资占卜（白话版）</h2>")
+        if it["lead"]:
+            parts.append(f'<p class="intro-lead">{_e(it["lead"])}</p>')
+        for b in it["blocks"]:
+            parts.append(f'<h3>{_e(b["h"])}</h3><p>{_e(b["p"])}</p>')
+        if it["table"]:
+            rows = "".join(f'<tr><th>{_e(x["术"])}</th><td>{_e(x["白话"])}'
+                           f'<span class="ev">（管 {_e(x["档"])}）</span></td></tr>'
+                           for x in it["table"])
+            parts.append(f"<table>{rows}</table>")
+        if it["howto"]:
+            parts.append('<p class="ev">怎么读这份报告：</p><ol class="buy-ok">'
+                         + "".join(f"<li>{_e(x)}</li>" for x in it["howto"]) + "</ol>")
 
     if doc["facts"]:
         rows = "".join(f"<tr><th>{_e(f['name'])}</th><td>{_e(f['value'])}</td></tr>"
