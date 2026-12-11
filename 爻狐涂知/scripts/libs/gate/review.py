@@ -204,18 +204,18 @@ def _split_ref(ref):
 
 
 def _corpus_index(corpus_dir=None):
-    """本地语料索引：书名 -> 路径。只读本地，不触发网络。"""
+    """本地语料索引：书名 -> 路径。只读本地（云端克隆缓存），不触发网络。"""
+    if not corpus_dir:
+        try:
+            from util import corpus
+            corpus_dir = corpus.resolve()
+        except Exception:
+            corpus_dir = None
     if not corpus_dir:
         env = os.environ.get("YAOHU_CORPUS", "").strip()
         corpus_dir = env or None
-        if not corpus_dir:
-            try:
-                from util import corpus
-                corpus_dir = corpus._local_corpus()
-            except Exception:
-                corpus_dir = None
     if not corpus_dir:
-        # 本地缓存（corpus.txt_dir 的克隆位置），只读，不触发网络
+        # 兜底：云端克隆缓存目录
         cache = os.path.join(os.path.expanduser("~"), ".cache", "yaohu-tuzhi",
                              "corpus", "国学czhengli", "txt")
         if os.path.isdir(cache):

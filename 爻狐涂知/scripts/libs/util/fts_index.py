@@ -36,6 +36,12 @@ for _s in (sys.stdout, sys.stderr):
 
 
 def _corpus_dir():
+    try:
+        p = _corpus_mod.resolve()
+        if p:
+            return p
+    except Exception:  # noqa: BLE001
+        pass
     env = os.environ.get("YAOHU_CORPUS", "").strip()
     if env:
         cand = os.path.join(env, "国学czhengli", "txt")

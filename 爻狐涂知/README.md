@@ -32,11 +32,13 @@ python scripts/libs/util/report.py --payload draft.json --method 梅花 --chain 
 
 ## 语料放哪
 
-`国学czhengli/` 不随技能分发（体积大）。按下面顺序找：
+`国学czhengli/` 不随技能分发（体积大）。**云端仓库是唯一权威来源**，按下面顺序找：
 
-1. 环境变量 `YAOHU_CORPUS` 指向仓库根目录；
-2. 技能目录的上一级有 `国学czhengli/`；
-3. 缓存副本 `~/.cache/yaohu-tuzhi/`（`scripts/libs/util/corpus.py` 可稀疏克隆）。
+1. 环境变量 `YAOHU_CORPUS` 指向语料目录（离线/自定义场景才需要）；
+2. 云端稀疏克隆缓存 `~/.cache/yaohu-tuzhi/corpus`（默认走这条）：首次自动克隆，
+   之后超过 `YAOHU_SYNC_TTL`（默认 1800 秒）自动 fetch 到云端最新提交，
+   断卦引文、gate 回查、回归测试读的是同一份副本；
+3. 云端不可达且无缓存时，才回退技能目录上一级的 `国学czhengli/`。
 
 都没有时，断卦会明说「知识库未就位」，不会编造经文。
 
