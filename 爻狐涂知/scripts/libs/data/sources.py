@@ -82,16 +82,16 @@ def _standardize(df, source, kind):
     out = pd.DataFrame()
     cols = {str(c).lower(): c for c in df.columns}
     # date 列映射
-    for cand in ("date", "日期", "交易时间"):
+    for cand in ("date", "日期", "交易时间", "净值日期"):
         if cand in cols:
             out["date"] = pd.to_datetime(df[cols[cand]], errors="coerce")
             break
-    # OHLCV 映射（东财中文列名 / 新浪英文列名）
+    # OHLCV 映射（东财中文列名 / 新浪英文列名 / 场外基金净值）
     _map = {
         "open": ("open", "开盘"),
         "high": ("high", "最高"),
         "low": ("low", "最低"),
-        "close": ("close", "收盘"),
+        "close": ("close", "收盘", "单位净值"),
         "volume": ("volume", "成交量"),
     }
     for dst, cands in _map.items():
@@ -136,7 +136,7 @@ def fetch_a_share(code, lookback_days=60):
 
 
 def fetch_etf(code, lookback_days=60):
-    """ETF 日线。主源新浪，备源东财。"""
+    """ETF / 场外基金日线。主源新浪场内 ETF，备源东财 ETF，末位兜底场外基金净值。"""
     import akshare as ak
     sym = normalize_etf_code(code)
     raw = str(code).strip()
@@ -150,13 +150,24 @@ def fetch_etf(code, lookback_days=60):
         return ak.fund_etf_hist_em(
             symbol=raw, period="daily", start_date=s, end_date=e, adjust="qfq"), "em"
 
-    df, src = _try_multi([_sina, _em])
-    std = _standardize(df, src, kind="etf")
-    # 本地按日期截断到 lookback 窗口（新浪源可能返回全量）
+    def _fund_nav():
+        # 场外基金（如 018734）没有场内 K 线，新浪 ETF 接口会直接失败；
+        # 用东财「单位净值走势」兜底，只给净值序列（无 OHLC/成交量）
+        return ak.fund_open_fund_info_em(symbol=raw, indicator="单位净值走势"), "em-fund"
+
+    # 逐源「拉取 + 标准化」一起试：新浪对场外基金会返回空表而不报错，
+    # 必须在校验通过后才算命中，否则兜底的净值通道永远轮不到。
     import pandas as pd
-    cutoff = pd.Timestamp.now() - pd.Timedelta(days=lookback_days + 30)
-    std = std[std["date"] >= cutoff].reset_index(drop=True)
-    return std
+    errs = []
+    for fn in (_sina, _em, _fund_nav):
+        try:
+            df, src = _try(fn)
+            std = _standardize(df, src, kind="etf")
+            cutoff = pd.Timestamp.now() - pd.Timedelta(days=lookback_days + 30)
+            return std[std["date"] >= cutoff].reset_index(drop=True)
+        except DataUnavailable as e:
+            errs.append(f"{fn.__name__}: {e}")
+    raise DataUnavailable("所有数据源均不可用 — " + " | ".join(errs))
 
 
 def fetch_gold(code=None, lookback_days=60):

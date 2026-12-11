@@ -10,8 +10,8 @@ bushu 起盘统一入口 —— 确定性排盘，避免手工算错。
   python cast.py meihua-zishu <字数>                  梅花易数·字占(后天触机)
   python cast.py meihua-duanfa <物卦> <方位卦>         梅花易数·端法后天起卦(物+方位)
   python cast.py xiaoliuren                          小六壬·月日时
-  python cast.py touzi <标的> [--market a|etf|gold] [--window 1d|1w|1m] [--mode auto|coin] [--seed N] [--sector 行业] [--with-data] [--register]
-                                                     投资占验(A股/基金/黄金): 六爻+梅花交叉, 只断方向/时间窗/风险; --with-data 接入真实行情交叉验证, --register 登记后验预测
+  python cast.py touzi <标的> [--market a|etf|gold] [--window 1d|1w|1m] [--windows 3d,1w,2w,1m,3m | --multi] [--mode auto|coin] [--seed N] [--sector 行业] [--with-data] [--register] [--out 报告前缀]
+                                                     投资占验(A股/基金/黄金): 六爻+梅花交叉, 只断方向/时间窗/风险; --multi 一档一卦(3日/1周/2周/1月/3月)+时家四术, --with-data 接入真实行情交叉验证, --register 登记后验预测, --out 出 md/html 报告
   python cast.py touzi-check                         投资后验: 扫描到期预测, 自动拉行情回填四态裁决(命中/部分命中/未命中/未知)
   python cast.py liuyao                              六爻·铜钱摇卦(含纳甲装卦)
   python cast.py bazi [年 月 日 时 分 秒 性别]        八字(默认当前, 性别1男0女, --zishi same|next 子时换日)
@@ -248,11 +248,16 @@ def main():
         opts, code, i = {}, "", 0
         with_data = False
         register = False
+        multi = False
         while i < len(args):
             x = args[i]
-            if x in ("--market", "--window", "--mode", "--seed", "--sector") and i + 1 < len(args):
+            if x in ("--market", "--window", "--windows", "--mode", "--seed", "--sector",
+                     "--out") and i + 1 < len(args):
                 opts[x[2:]] = args[i + 1]
                 i += 2
+            elif x == "--multi":
+                multi = True
+                i += 1
             elif x == "--with-data":
                 with_data = True
                 i += 1
@@ -264,9 +269,71 @@ def main():
                 i += 1
         if not code:
             print("用法: cast.py touzi <标的> [--market a|etf|gold|crypto|overseas] "
-                  "[--window 1d|3d|1w|2w|1m|3m] [--mode auto|coin] [--seed N] [--sector 行业] "
-                  "[--with-data] [--register]")
+                  "[--window 1d|3d|1w|2w|1m|3m] [--windows 3d,1w,2w,1m,3m | --multi] "
+                  "[--mode auto|coin] [--seed N] [--sector 行业] [--with-data] [--register] "
+                  "[--out 报告前缀]")
+            print("      --multi/--windows：一窗一卦（默认五分档 3日/1周/2周/1月/3月），"
+                  "并接入时家四术作横向印证")
             raise SystemExit(2)
+        spec = opts.get("windows") or ("3d,1w,2w,1m,3m" if multi else None)
+        if spec:
+            try:
+                mpan = touzi.cast_multi(code, market=opts.get("market", "a"),
+                                        windows=spec, dt=dt,
+                                        mode=opts.get("mode", "auto"),
+                                        seed=int(opts["seed"]) if "seed" in opts else None,
+                                        with_data=with_data)
+            except ValueError as e:
+                print(f"[投资占验] {e}")
+                raise SystemExit(2)
+            mres = touzi_judge.judge_multi(mpan)
+            print()
+            print(touzi_judge.summary_multi(mpan, mres, sector=opts.get("sector", "")))
+            if register:
+                if touzi_backtest is None:
+                    print("  后验登记：数据层未安装，跳过")
+                else:
+                    for pan, row in zip(mpan["窗口"], mres["窗口"]):
+                        sub = touzi_judge.judge(pan)
+                        _, msg = touzi_backtest.register_prediction(pan, sub)
+                        print(f"  后验登记（{row['窗名']}）：{msg}")
+            if json_out:
+                print()
+                print("【多窗盘面事实层 JSON】schema=touzi-multi-panfact-v1（机读，与上方散文并存）")
+                out = touzi_judge.pan_fact_multi(mpan)
+                out["判定"] = {
+                    "窗口": [{k: v for k, v in r.items() if k not in ("术法", "交叉")}
+                              for r in mres["窗口"]],
+                    "时家": mres["时家"],
+                    "风险汇总": mres["风险汇总"],
+                    "适配持有期": mres["适配持有期"],
+                    "该不该买": mres["该不该买"],
+                }
+                print(json.dumps(out, ensure_ascii=False, indent=2, default=str))
+            if opts.get("out"):
+                from util import report as _report
+                from util import touzi_report
+                payload = touzi_report.build_payload(mpan, mres, sector=opts.get("sector", ""))
+                main = next((p for p, r in zip(mpan["窗口"], mres["窗口"])
+                             if r["窗名"] == mres["适配持有期"]["最优窗"]), mpan["窗口"][0])
+                mei = _report.pan_diagram("梅花", main["梅花"])
+                liu = _report.pan_diagram("六爻", {"装卦": main["六爻"]["盘"],
+                                                   "本卦": main["六爻"]["本卦"],
+                                                   "变卦": main["六爻"]["变卦"],
+                                                   "动爻": main["六爻"]["动爻"]})
+                cap = (f'<p class="ev">主窗（{main["input"]["时间窗"]}）：上为梅花本卦/互卦/变卦，'
+                       f'下为六爻纳甲（含六亲、世应、旬空）</p>')
+                diagram = None
+                if mei or liu:
+                    diagram = {"html": cap + (mei or {}).get("html", "") + (liu or {}).get("html", ""),
+                               "css": (mei or liu).get("css", "")}
+                doc = _report.build(payload, diagram=diagram)
+                hits = _report.leakage(doc)
+                md_p, html_p = _report.write(doc, opts["out"])
+                print(f"\n【报告】已生成：\n  {md_p}\n  {html_p}")
+                if hits:
+                    print("  ⚠ 正文仍有内部标识：" + "；".join(hits[:3]))
+            return
         try:
             pan = touzi.cast(code, market=opts.get("market", "a"),
                              window=opts.get("window", "1w"), dt=dt,

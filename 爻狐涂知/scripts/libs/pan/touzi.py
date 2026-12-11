@@ -39,6 +39,13 @@ _WINDOW_ALIAS = {"1天": "1d", "一天": "1d", "3天": "3d", "三天": "3d",
                  "1周": "1w", "一周": "1w", "2周": "2w", "两周": "2w",
                  "1月": "1m", "一个月": "1m", "3月": "3m", "三个月": "3m"}
 
+# 短线五分档：3日 / 1周(5交易日) / 2周(10) / 1月(21) / 3月(63)
+DEFAULT_WINDOWS = ("3d", "1w", "2w", "1m", "3m")
+
+# 矩阵列名（报告顶部一行一档，必须短）
+WINDOW_SHORT = {"1d": "1日", "3d": "3日", "1w": "5日（1周）", "2w": "10日（2周）",
+                "1m": "1月", "3m": "3月"}
+
 
 def normalize_market(market):
     s = str(market or "a").strip().lower()
@@ -48,6 +55,25 @@ def normalize_market(market):
 def normalize_window(window):
     s = str(window or "1w").strip().lower()
     return _WINDOW_ALIAS.get(s, s)
+
+
+def normalize_windows(spec):
+    """时间窗列表规范化：接受 "3d,1w,1m" / ["3d","1w"] / None（默认五分档）。"""
+    if not spec:
+        return list(DEFAULT_WINDOWS)
+    parts = ([x for x in str(spec).replace("，", ",").replace("/", ",").split(",")]
+             if isinstance(spec, str) else list(spec))
+    out = []
+    for p in parts:
+        p = str(p).strip()
+        if not p:
+            continue
+        w = normalize_window(p)
+        if w not in WINDOWS:
+            raise ValueError(f"未知时间窗「{p}」，可选：{'/'.join(WINDOWS)}")
+        if w not in out:
+            out.append(w)
+    return out or list(DEFAULT_WINDOWS)
 
 
 def fingerprint(code, market="a", window="1w", dt=None):
@@ -85,6 +111,13 @@ def _fetch_market_facts(code, market):
     def _fmt(p):
         return f"{p * 100:+.2f}%" if p is not None else "—"
 
+    # 同长度回看：每个时间窗回看等长交易日「已发生」涨跌，供矩阵里做事实对照。
+    # 这是历史事实，不是预测，也不参与方向裁决。
+    closes = [float(x) for x in r["df"]["close"].tolist() if x == x]
+    lookback = {}
+    for w, (_label, days) in WINDOWS.items():
+        lookback[w] = _fmt(closes[-1] / closes[-1 - days] - 1) if len(closes) > days else "—"
+
     return {
         "可用": True,
         "来源": r.get("source"),
@@ -92,6 +125,7 @@ def _fetch_market_facts(code, market):
         "当前价": snap.get("last_close"),
         "近5日涨跌": _fmt(snap.get("pct_5d")),
         "近20日涨跌": _fmt(snap.get("pct_20d")),
+        "同长度回看": lookback,
         "均线状态": ma_state,
         "数据侧方向": tr.get("direction"),
         "数据侧置信度": tr.get("confidence"),
@@ -160,4 +194,88 @@ def pan_fact(pan):
         "seed": pan["seed"],
         "梅花": meihua.pan_json(pan["梅花"]),
         "六爻": liuyao.pan_json(liu["本卦"], liu["变卦"], liu["动爻"], liu["盘"], "求财"),
+    }
+
+
+# —— 时家四术：只以「占时」立盘，不含标的信息 ——
+SHIJIA_METHODS = ("小六壬", "大六壬", "奇门", "金口诀")
+
+
+def cast_shijia(dt=None, difen=None):
+    """起时家四术（小六壬 / 大六壬 / 奇门 / 金口诀），供投资占验做当下气机的横向印证。
+
+    为什么四术只起一次、不按窗重起
+    ------------------------------
+    这四术的盘由「占时」（金口诀另加地分）决定，不含标的与周期。同一占时必然同盘：
+    若为每个时间窗改一次时间再起，等于事后篡改起课时刻去凑结果，属自欺，也破坏可复现性。
+    故四术在占时上各起一盘，再按「取象分工」映射到对应时间窗（映射见 judge.touzi.SHIJIA）。
+    """
+    from pan import liuren, qimen, jinkoujue, xiaoliuren
+    import contextlib
+    import io
+
+    dt = dt or _dt.datetime.now()
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):   # 四术起盘函数会打印，编排时旁路掉
+        xlr = xiaoliuren.cast_detail(dt)
+        lr = liuren.cast(dt)
+        qm = qimen.cast(dt)
+        jk = jinkoujue.cast(dt, difen)
+    return {"占时": dt.strftime("%Y-%m-%d %H:%M"),
+            "小六壬": xlr, "大六壬": lr, "奇门": qm, "金口诀": jk}
+
+
+def cast_multi(code, market="a", windows=None, dt=None, mode="auto", seed=None,
+               with_data=False):
+    """多窗起盘：一窗一卦（六爻＋梅花各自独立起卦），另加时家四术一盘。
+
+    · 窗口默认 3d/1w/2w/1m/3m（短线五分档），可用 "--windows 3d,1w,1m" 自定；
+    · 每窗指纹含窗口名，故同标的同占时下、不同窗口必得不同卦（一窗一卦）；
+    · 铜钱模式多窗时按 seed+序号 逐窗递增，保证可重放且窗间不同卦。
+    """
+    dt = dt or _dt.datetime.now()
+    market = normalize_market(market)
+    ws = normalize_windows(windows)
+    code = str(code).strip()
+    pans = []
+    import contextlib
+    import io
+
+    buf = io.StringIO()
+    for i, w in enumerate(ws):
+        s = None
+        if mode == "coin" and seed is not None:
+            s = int(seed) + i
+        with contextlib.redirect_stdout(buf):   # 五窗齐排会打印十副盘，编排时旁路，摘要另给
+            pans.append(cast(code, market, w, dt, mode=mode, seed=s, with_data=with_data))
+    first = pans[0]["input"]
+    return {
+        "输入": {"标的": code, "市场": market, "市场名": first["市场名"],
+                 "占时": first["占时"], "模式": mode,
+                 "时间窗": ws, "窗口数": len(ws),
+                 "时间窗名": [WINDOWS[w][0] for w in ws],
+                 "交易日数": [WINDOWS[w][1] for w in ws]},
+        "窗口": pans,
+        "时家": cast_shijia(dt),
+    }
+
+
+def pan_fact_multi(multi):
+    """多窗盘面事实层（schema=touzi-multi-panfact-v1）。
+
+    只出排盘事实；确定性标注与 limitation 属断法层，由 judge.touzi.pan_fact_multi 补齐。
+    """
+    sj = multi["时家"]
+    return {
+        "schema": "touzi-multi-panfact-v1",
+        "输入": multi["输入"],
+        "窗口": [{"时间窗": p["input"]["时间窗"], "时间窗名": p["input"]["时间窗名"],
+                  "盘面": pan_fact(p)} for p in multi["窗口"]],
+        "时家": {
+            "占时": sj["占时"],
+            "小六壬": sj["小六壬"],
+            "大六壬": {k: v for k, v in sj["大六壬"].items() if not k.startswith("_")},
+            "奇门": {k: v for k, v in (sj["奇门"].get("時家奇門") or {}).items()},
+            "金口诀": {k: v for k, v in sj["金口诀"].items() if not k.startswith("_")},
+        },
     }

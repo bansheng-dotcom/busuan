@@ -81,6 +81,65 @@ def main():
     ok("内嵌梅花盘面", fact["梅花"]["schema"] == "meihua-panfact-v1")
     ok("limitation 声明不给价格/仓位", "买卖点" in fact["limitation"] and "仓位" in fact["limitation"])
 
+    print("[6/8] 短线五分档：一档一卦")
+    m = _silent(touzi.cast_multi, "600519", "a", None, t)
+    ws = [p["input"]["时间窗"] for p in m["窗口"]]
+    ok("默认五分档", ws == ["3d", "1w", "2w", "1m", "3m"], str(ws))
+    ok("五窗指纹互异", len({p["fingerprint"] for p in m["窗口"]}) == 5)
+    ok("五窗卦不全同", len({p["六爻"]["本卦"] for p in m["窗口"]}) >= 3)
+    ok("中文窗名可解析",
+       touzi.normalize_windows("3天,1周,一个月") == ["3d", "1w", "1m"])
+    try:
+        touzi.normalize_windows("2年")
+        ok("非法窗口被拒", False)
+    except ValueError:
+        ok("非法窗口被拒", True)
+
+    print("[7/8] 时家四术：只按占时立盘")
+    sj1 = _silent(touzi.cast_shijia, t)
+    sj2 = _silent(touzi.cast_shijia, t)
+    ok("四术齐全", all(k in sj1 for k in ("小六壬", "大六壬", "奇门", "金口诀")))
+    ok("同占时同盘（不按窗重起）",
+       sj1["大六壬"]["三傳"] == sj2["大六壬"]["三傳"]
+       and sj1["小六壬"]["落宫"] == sj2["小六壬"]["落宫"]
+       and sj1["奇门"]["時家奇門"]["排局"] == sj2["奇门"]["時家奇門"]["排局"])
+
+    print("[8/8] 多窗判定与报告")
+    mr = tj.judge_multi(m)
+    ok("逐窗五行", len(mr["窗口"]) == 5)
+    ok("每窗都有方向与置信",
+       all(r["方向"] and r["置信"] in ("高", "中", "低") for r in mr["窗口"]))
+    ok("降级窗置信必为低",
+       all(r["置信"] == "低" for r in mr["窗口"] if r["降级"]))
+    cov = {r["时间窗"]: {v["术"] for v in r["术法"]} for r in mr["窗口"]}
+    ok("3日档含小六壬与金口诀", {"小六壬", "金口诀"} <= cov["3d"], str(cov["3d"]))
+    ok("1月档含大六壬与奇门", {"大六壬", "奇门"} <= cov["1m"], str(cov["1m"]))
+    ok("3月档有大六壬末段", "大六壬" in cov["3m"], str(cov["3m"]))
+    ok("每窗都含六爻与梅花", all({"六爻", "梅花"} <= c for c in cov.values()))
+    hold = mr["适配持有期"]
+    ok("适配持有期三件套", all(k in hold for k in ("适配", "不宜", "最优窗")))
+    ok("该不该买只留口径", "不能回答" in mr["该不该买"] and "能回答" in mr["该不该买"])
+    text_m = _silent(tj.summary_multi, m, mr)
+    for w in ("建议买入", "建议卖出", "目标价", "满仓", "梭哈"):
+        ok(f"多窗输出不含「{w}」", w not in text_m)
+    ok("多窗输出含免责", "不构成投资建议" in text_m)
+    mf = tj.pan_fact_multi(m)
+    ok("schema=touzi-multi-panfact-v1", mf["schema"] == "touzi-multi-panfact-v1")
+    ok("多窗盘面含 5 档", len(mf["窗口"]) == 5)
+
+    from util import report as rp
+    from util import touzi_report
+    payload = touzi_report.build_payload(m, mr)
+    doc = rp.build(payload)
+    md_r, html_r = rp.to_md(doc), rp.to_html(doc)
+    ok("报告含时间窗矩阵", "时间窗矩阵" in md_r and 'class="matrix"' in html_r)
+    ok("报告含逐窗解读", "逐窗解读" in md_r and 'class="win"' in html_r)
+    ok("报告含术法分工", "时家四术" in md_r)
+    ok("报告含该不该买", "该不该买" in md_r and "适配持有期" in md_r)
+    ok("报告六段齐全", not rp.check_sections(md_r, html_r), str(rp.check_sections(md_r, html_r)))
+    ok("报告无 script", "<script" not in html_r.lower())
+    ok("报告 0 泄漏", not rp.leakage(doc), str(rp.leakage(doc)[:2]))
+
     passed = sum(1 for c in CHECKS if c)
     print(f"\n结果: {passed} 通过 / {len(CHECKS) - passed} 失败")
     return 0 if passed == len(CHECKS) else 1
