@@ -60,11 +60,53 @@ def fingerprint(code, market="a", window="1w", dt=None):
         json.dumps(payload, ensure_ascii=False, sort_keys=True).encode("utf-8")).hexdigest()
 
 
-def cast(code, market="a", window="1w", dt=None, mode="auto", seed=None):
+def _fetch_market_facts(code, market):
+    """拉取行情事实锚点。任何失败都返回可用=False，不抛异常、不影响起卦。
+
+    延迟导入 data：with_data=False 或数据层未安装时，touzi 起卦照常运行。
+    """
+    try:
+        from data import get_kline, data_trend
+    except Exception as e:  # noqa: BLE001
+        return {"可用": False, "原因": f"数据层不可用：{type(e).__name__}: {e}"}
+    r = get_kline(code, market, "daily", lookback_days=60)
+    if not r["available"] or r["df"] is None or len(r["df"]) < 5:
+        return {"可用": False, "来源": r.get("source"),
+                "原因": r.get("reason") or "行情数据不足（<5根）"}
+    tr = data_trend(r["df"])
+    snap = tr.get("snapshot", {})
+    ma_state = "缠绕"
+    if snap.get("ma5") and snap.get("ma10") and snap.get("ma20"):
+        if snap["ma5"] > snap["ma10"] > snap["ma20"]:
+            ma_state = "多头"
+        elif snap["ma5"] < snap["ma10"] < snap["ma20"]:
+            ma_state = "空头"
+
+    def _fmt(p):
+        return f"{p * 100:+.2f}%" if p is not None else "—"
+
+    return {
+        "可用": True,
+        "来源": r.get("source"),
+        "数据时间": snap.get("last_date"),
+        "当前价": snap.get("last_close"),
+        "近5日涨跌": _fmt(snap.get("pct_5d")),
+        "近20日涨跌": _fmt(snap.get("pct_20d")),
+        "均线状态": ma_state,
+        "数据侧方向": tr.get("direction"),
+        "数据侧置信度": tr.get("confidence"),
+        "数据侧依据": tr.get("basis", []),
+        "降级": r.get("stale", False),
+        "原因": r.get("reason"),
+    }
+
+
+def cast(code, market="a", window="1w", dt=None, mode="auto", seed=None, with_data=False):
     """起盘。返回梅花 + 六爻两副盘（六爻问事固定为「求财」，用神取妻财）。
 
     mode=auto：确定性起卦，同输入同卦；
-    mode=coin：六爻铜钱真随机，seed 随盘面保存，可重放。
+    mode=coin：六爻铜钱真随机，seed 随盘面保存，可重放；
+    with_data=True：注入行情事实锚点（真实K线 + 数据侧方向），失败自动降级。
     """
     dt = dt or _dt.datetime.now()
     market, window = normalize_market(market), normalize_window(window)
@@ -88,7 +130,7 @@ def cast(code, market="a", window="1w", dt=None, mode="auto", seed=None):
         mode_note = "确定性起卦（标的+市场+时间窗+占时指纹）"
     ben, bian, dong, r = liuyao.cast(dt, "求财", s)
 
-    return {
+    result = {
         "input": {"标的": code, "市场": market, "市场名": MARKETS[market],
                   "时间窗": window, "时间窗名": WINDOWS[window][0],
                   "交易日数": WINDOWS[window][1],
@@ -99,6 +141,9 @@ def cast(code, market="a", window="1w", dt=None, mode="auto", seed=None):
         "梅花": mei,
         "六爻": {"本卦": ben, "变卦": bian, "动爻": dong, "盘": r},
     }
+    if with_data:
+        result["行情事实"] = _fetch_market_facts(code, market)
+    return result
 
 
 def pan_fact(pan):

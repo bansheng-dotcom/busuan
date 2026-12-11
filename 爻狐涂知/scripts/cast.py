@@ -10,8 +10,9 @@ bushu 起盘统一入口 —— 确定性排盘，避免手工算错。
   python cast.py meihua-zishu <字数>                  梅花易数·字占(后天触机)
   python cast.py meihua-duanfa <物卦> <方位卦>         梅花易数·端法后天起卦(物+方位)
   python cast.py xiaoliuren                          小六壬·月日时
-  python cast.py touzi <标的> [--market a|etf|gold] [--window 1d|1w|1m] [--mode auto|coin] [--seed N] [--sector 行业]
-                                                     投资占验(A股/基金/黄金): 六爻+梅花交叉, 只断方向/时间窗/风险
+  python cast.py touzi <标的> [--market a|etf|gold] [--window 1d|1w|1m] [--mode auto|coin] [--seed N] [--sector 行业] [--with-data] [--register]
+                                                     投资占验(A股/基金/黄金): 六爻+梅花交叉, 只断方向/时间窗/风险; --with-data 接入真实行情交叉验证, --register 登记后验预测
+  python cast.py touzi-check                         投资后验: 扫描到期预测, 自动拉行情回填四态裁决(命中/部分命中/未命中/未知)
   python cast.py liuyao                              六爻·铜钱摇卦(含纳甲装卦)
   python cast.py bazi [年 月 日 时 分 秒 性别]        八字(默认当前, 性别1男0女, --zishi same|next 子时换日)
   python cast.py liuren                              大六壬
@@ -53,6 +54,10 @@ from pan import meihua
 from pan import xiaoliuren
 from pan import touzi
 from judge import touzi as touzi_judge
+try:
+    from data import backtest as touzi_backtest  # 行情数据层可选
+except Exception:  # noqa: BLE001 — 数据层未安装时不影响起盘
+    touzi_backtest = None
 from pan import liuyao
 from util import liuyao_knowledge
 from pan import bazi
@@ -222,33 +227,64 @@ def main():
     elif cmd == "touzi":
         args = a[1:]
         opts, code, i = {}, "", 0
+        with_data = False
+        register = False
         while i < len(args):
             x = args[i]
             if x in ("--market", "--window", "--mode", "--seed", "--sector") and i + 1 < len(args):
                 opts[x[2:]] = args[i + 1]
                 i += 2
+            elif x == "--with-data":
+                with_data = True
+                i += 1
+            elif x == "--register":
+                register = True
+                i += 1
             else:
                 code = code or x
                 i += 1
         if not code:
             print("用法: cast.py touzi <标的> [--market a|etf|gold|crypto|overseas] "
-                  "[--window 1d|3d|1w|2w|1m|3m] [--mode auto|coin] [--seed N] [--sector 行业]")
+                  "[--window 1d|3d|1w|2w|1m|3m] [--mode auto|coin] [--seed N] [--sector 行业] "
+                  "[--with-data] [--register]")
             raise SystemExit(2)
         try:
             pan = touzi.cast(code, market=opts.get("market", "a"),
                              window=opts.get("window", "1w"), dt=dt,
                              mode=opts.get("mode", "auto"),
-                             seed=int(opts["seed"]) if "seed" in opts else None)
+                             seed=int(opts["seed"]) if "seed" in opts else None,
+                             with_data=with_data)
         except ValueError as e:
             print(f"[投资占验] {e}")
             raise SystemExit(2)
         res = touzi_judge.judge(pan)
         print()
         print(touzi_judge.summary(pan, res, sector=opts.get("sector", "")))
+        if register:
+            if touzi_backtest is None:
+                print("  后验登记：数据层未安装，跳过")
+            else:
+                _, msg = touzi_backtest.register_prediction(pan, res)
+                print(f"  后验登记：{msg}")
         if json_out:
             print()
             print("【盘面事实层 JSON】schema=touzi-panfact-v1（机读，与上方散文并存）")
-            print(json.dumps(touzi_judge.pan_fact(pan), ensure_ascii=False, indent=2))
+            out = touzi_judge.pan_fact(pan)
+            if "数据侧" in res:
+                out["数据侧"] = res["数据侧"]
+            if "数据交叉验证" in res:
+                out["数据交叉验证"] = res["数据交叉验证"]
+            print(json.dumps(out, ensure_ascii=False, indent=2))
+    elif cmd == "touzi-check":
+        # 投资后验：扫描到期预测，自动拉行情回填四态裁决
+        if touzi_backtest is None:
+            print("[投资后验] 数据层未安装，无法回填")
+            raise SystemExit(2)
+        report = touzi_backtest.auto_check()
+        print(f"【投资后验自动回填】扫描 {report['scanned']} 条待裁决："
+              f"回填 {report['filled']}，未到期跳过 {report['skipped']}，失败 {report['failed']}")
+        for d in report["details"]:
+            print(f"  · {d}")
     elif cmd == "bazi":
         args = [int(x) for x in a[1:]]
         gender = args[6] if len(args) > 6 else 1

@@ -146,6 +146,54 @@ def fusion(liuyao, meihua):
             "note": f"六爻指「{a}」、梅花指「{b}」方向相反，只能降级为「仅供参考」"}
 
 
+def _shu_direction(fu, lt, mt):
+    """从两术融合得出术数侧综合方向（三档：偏涨/震荡/偏跌；冲突返回「冲突」）。"""
+    if fu["verdict"] == "一致":
+        return lt["direction"]
+    if fu["verdict"] == "互补":
+        for t in (lt, mt):
+            d = t.get("direction")
+            if d in ("偏涨", "偏跌"):
+                return d
+        return "震荡"
+    return "冲突"
+
+
+def data_cross(shu_dir, data_dir):
+    """数据侧（真实行情走势）与术数侧交叉验证。
+
+    一致 → boost（卦象与真实走势相互印证）；
+    相反 → degrade（以事实为准，卦象仅供参考）；
+    数据震荡/未知 或 术数本身冲突 → 中性（不增不减）。
+    数据侧是已发生走势的事实描述，不是预测，不构成投资建议。
+    """
+    if not data_dir or data_dir in ("未知", "震荡"):
+        return {"verdict": "中性", "degrade": False, "boost": False,
+                "note": f"数据侧方向「{data_dir or '未知'}」，不构成独立印证也不构成冲突"}
+    if shu_dir == "冲突":
+        return {"verdict": "中性", "degrade": False, "boost": False,
+                "note": f"术数两术本身冲突，数据侧「{data_dir}」不作降级依据（事实已在行情锚点展示）"}
+    if data_dir == shu_dir:
+        return {"verdict": "一致", "degrade": False, "boost": True,
+                "note": f"数据侧与术数侧同指「{data_dir}」，真实行情走势与卦象推演相互印证"}
+    return {"verdict": "冲突", "degrade": True, "boost": False,
+            "note": f"数据侧指「{data_dir}」、术数侧指「{shu_dir}」，真实走势与卦象推演相反——以事实为准，卦象结论仅供参考"}
+
+
+def _market_block(mf):
+    """生成行情事实锚点的展示文本（无数据返回 None）。"""
+    if not mf or not mf.get("可用"):
+        return None
+    lines = ["  行情事实（真实K线，已发生，非预测）："]
+    src_note = "　⚠使用过期缓存" if mf.get("降级") else ""
+    lines.append(f"    数据时间 {mf.get('数据时间', '—')}　来源 {mf.get('来源', '—')}{src_note}")
+    lines.append(f"    当前价 {mf.get('当前价', '—')}　近5日 {mf.get('近5日涨跌', '—')}"
+                 f"　近20日 {mf.get('近20日涨跌', '—')}　均线{mf.get('均线状态', '—')}")
+    if mf.get("数据侧方向"):
+        lines.append(f"    数据侧方向：{mf['数据侧方向']}（置信度 {mf.get('数据侧置信度', '—')}）")
+    return "\n".join(lines)
+
+
 def timing(window, dong):
     """时间窗内关键节点（交易日刻度）。应期属推演，不给确定日期。R-TZ-11。"""
     label, days = WINDOWS.get(window, WINDOWS["1w"])
@@ -155,19 +203,32 @@ def timing(window, dong):
 
 
 def judge(pan):
-    """组合判定：六爻 + 梅花 + 交叉验证 + 风险 + 时间窗。"""
+    """组合判定：六爻 + 梅花 + 交叉验证 + 风险 + 时间窗；若盘面注入了行情事实，追加数据侧交叉验证。"""
     analysis = najia.yongshen_analysis(pan["六爻"]["盘"], "求财")
     lt = liuyao_trend(analysis)
     mt = meihua_trend(pan["梅花"]["体五行"], pan["梅花"]["用五行"])
-    return {
+    fu = fusion(lt, mt)
+    res = {
         "用神分析": analysis,
         "六爻": lt,
         "梅花": mt,
-        "交叉验证": fusion(lt, mt),
+        "交叉验证": fu,
         "风险信号": risk_signals(pan["六爻"], analysis),
         "时间窗": timing(pan["input"]["时间窗"], pan["六爻"]["动爻"]),
         "limitation": LIMITATION,
     }
+    mf = pan.get("行情事实")
+    if mf and mf.get("可用"):
+        res["数据侧"] = {
+            "方向": mf.get("数据侧方向"),
+            "置信度": mf.get("数据侧置信度"),
+            "依据": mf.get("数据侧依据", []),
+        }
+        res["数据交叉验证"] = data_cross(_shu_direction(fu, lt, mt), mf.get("数据侧方向"))
+    elif mf is not None:
+        # 注入了但拉取失败：记录降级标记，供 summary 标注
+        res["数据侧"] = {"方向": None, "可用": False, "原因": mf.get("原因")}
+    return res
 
 
 def pan_fact(pan):
@@ -176,6 +237,8 @@ def pan_fact(pan):
     fact = _fact(pan)
     fact.update(pan_meta("六爻"))
     fact["limitation"] = LIMITATION
+    if "行情事实" in pan:
+        fact["行情事实"] = pan["行情事实"]
     return fact
 
 
@@ -195,6 +258,17 @@ def summary(pan, res, sector=""):
         f"  方向：{lt['direction']}（{lt['grade']} · {lt['score']}/100 · 强度{lt['strength']}）",
         f"  交叉验证：{fu['verdict']}——{fu['note']}",
     ]
+    # 行情事实锚点 + 数据侧交叉验证（仅 with_data 且拉取成功时）
+    mf = pan.get("行情事实")
+    data_ok = bool(mf and mf.get("可用"))
+    if data_ok:
+        lines.append(_market_block(mf))
+        dc = res.get("数据交叉验证")
+        if dc:
+            lines.append(f"  数据交叉验证：{dc['verdict']}——{dc['note']}")
+    else:
+        reason = (mf or {}).get("原因") if mf else "未启用，加 --with-data 可接入真实行情"
+        lines.append(f"  行情事实：未获取（{reason}），以下为纯术数推演")
     if res["风险信号"]:
         lines.append("  风险信号：")
         for s in res["风险信号"]:
@@ -204,5 +278,7 @@ def summary(pan, res, sector=""):
     t = res["时间窗"]
     lines.append(f"  时间窗：{t['window']}，观察节点 T+{ '/'.join(str(n) for n in t['nodes']) }（{t['note']}）")
     lines.append(f"  边界：{res['limitation']}")
+    if res.get("数据交叉验证", {}).get("degrade"):
+        lines.append("  ⚠ 数据与卦象冲突：以真实行情事实为准，卦象方向仅供参考")
     lines.append("  以上属传统术数文化研习，仅供文化参考，不构成投资建议。")
     return "\n".join(lines)
