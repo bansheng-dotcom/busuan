@@ -47,6 +47,9 @@ jobs:
       - name: 金标 / 对抗 / 泄漏回归（冻结哈希）
         run: python tests/gold_regression.py
 
+      - name: 投资占验（确定性起卦 / 一标的一卦 / 越界拦截）
+        run: python tests/touzi_regression.py
+
       - name: 用神表覆盖率与出处回查
         run: python tests/yongshen_coverage_regression.py
 

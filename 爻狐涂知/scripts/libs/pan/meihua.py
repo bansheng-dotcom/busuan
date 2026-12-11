@@ -86,6 +86,16 @@ def cast_num(nums):
                   note=f"数字起卦: {a},{b},{c}")
 
 
+def cast_num_dt(nums, dt=None):
+    """数字起卦（指定占时）：月令按占时取，供需要可重复重放的场景用。"""
+    nums = [int(x) for x in nums]
+    if len(nums) < 2:
+        return cast_num(nums)
+    a, b = nums[0], nums[1]
+    return _build(gua_num(a), gua_num(b), gua_num(a + b) % 6 or 6,
+                  note=f"数字起卦: {a},{b}", month_zhi=_month_zhi(dt))
+
+
 def _calc(n_year, m, d, n_shi, note="", month_zhi=None):
     shang = gua_num(n_year + m + d)
     xia = gua_num(n_year + m + d + n_shi)

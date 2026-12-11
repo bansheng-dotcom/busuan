@@ -10,6 +10,8 @@ bushu 起盘统一入口 —— 确定性排盘，避免手工算错。
   python cast.py meihua-zishu <字数>                  梅花易数·字占(后天触机)
   python cast.py meihua-duanfa <物卦> <方位卦>         梅花易数·端法后天起卦(物+方位)
   python cast.py xiaoliuren                          小六壬·月日时
+  python cast.py touzi <标的> [--market a|etf|gold] [--window 1d|1w|1m] [--mode auto|coin] [--seed N] [--sector 行业]
+                                                     投资占验(A股/基金/黄金): 六爻+梅花交叉, 只断方向/时间窗/风险
   python cast.py liuyao                              六爻·铜钱摇卦(含纳甲装卦)
   python cast.py bazi [年 月 日 时 分 秒 性别]        八字(默认当前, 性别1男0女, --zishi same|next 子时换日)
   python cast.py liuren                              大六壬
@@ -49,6 +51,8 @@ sys.path.insert(0, LIB)
 
 from pan import meihua
 from pan import xiaoliuren
+from pan import touzi
+from judge import touzi as touzi_judge
 from pan import liuyao
 from util import liuyao_knowledge
 from pan import bazi
@@ -215,6 +219,36 @@ def main():
         if html:
             htmlpan.liuyao_html(r, ben, bian, dong,
                                 f"六爻卦图_{_dt.datetime.now().strftime('%Y%m%d_%H%M%S')}.html")
+    elif cmd == "touzi":
+        args = a[1:]
+        opts, code, i = {}, "", 0
+        while i < len(args):
+            x = args[i]
+            if x in ("--market", "--window", "--mode", "--seed", "--sector") and i + 1 < len(args):
+                opts[x[2:]] = args[i + 1]
+                i += 2
+            else:
+                code = code or x
+                i += 1
+        if not code:
+            print("用法: cast.py touzi <标的> [--market a|etf|gold|crypto|overseas] "
+                  "[--window 1d|3d|1w|2w|1m|3m] [--mode auto|coin] [--seed N] [--sector 行业]")
+            raise SystemExit(2)
+        try:
+            pan = touzi.cast(code, market=opts.get("market", "a"),
+                             window=opts.get("window", "1w"), dt=dt,
+                             mode=opts.get("mode", "auto"),
+                             seed=int(opts["seed"]) if "seed" in opts else None)
+        except ValueError as e:
+            print(f"[投资占验] {e}")
+            raise SystemExit(2)
+        res = touzi_judge.judge(pan)
+        print()
+        print(touzi_judge.summary(pan, res, sector=opts.get("sector", "")))
+        if json_out:
+            print()
+            print("【盘面事实层 JSON】schema=touzi-panfact-v1（机读，与上方散文并存）")
+            print(json.dumps(touzi_judge.pan_fact(pan), ensure_ascii=False, indent=2))
     elif cmd == "bazi":
         args = [int(x) for x in a[1:]]
         gender = args[6] if len(args) > 6 else 1
