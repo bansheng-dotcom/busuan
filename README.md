@@ -8,7 +8,7 @@
 
 | 目录 | 说明 |
 | --- | --- |
-| `.claude/skills/卜算/` | 技能本体：起盘引擎、典籍检索、断卦规则、案例库、测试与评测（`SKILL.md` 总纲 + `docs/` 分术文档 + `references/` 速查层） |
+| `卜算/` | 技能本体：起盘引擎、典籍检索、断卦规则、案例库、测试与评测（`SKILL.md` 总纲 + `docs/` 分术文档 + `references/` 速查层） |
 | `国学czhengli/` | 古籍术数语料库（425 份干净 txt + 案例库），断卦「回溯原文佐证」的数据底座 |
 | `卜算技能升级方案.md` | 确定性架构升级方案（DET/STO/UND 三档 + 文件分层 + 依赖只向内） |
 
@@ -16,7 +16,7 @@
 
 ## 支持的术数
 
-**有独立起盘引擎**（位于 `.claude/skills/卜算/scripts/libs/pan/`，统一入口 `scripts/cast.py`）：
+**有独立起盘引擎**（位于 `卜算/scripts/libs/pan/`，统一入口 `scripts/cast.py`）：
 
 | 类别 | 引擎 |
 | --- | --- |
@@ -35,23 +35,23 @@
 
 ```bash
 # 起盘（八字 / 紫微 / 七政）
-python .claude/skills/卜算/scripts/cast.py bazi 2004 2 23 3 40 0 0
-python .claude/skills/卜算/scripts/cast.py zhiwei 2004 2 23 3 0
-python .claude/skills/卜算/scripts/cast.py qizheng --time "2004-02-23 03:40"
+python 卜算/scripts/cast.py bazi 2004 2 23 3 40 0 0
+python 卜算/scripts/cast.py zhiwei 2004 2 23 3 0
+python 卜算/scripts/cast.py qizheng --time "2004-02-23 03:40"
 
 # 六爻可视化卦图
-python .claude/skills/卜算/scripts/cast.py liuyao --html
+python 卜算/scripts/cast.py liuyao --html
 
 # 典籍检索（段落 ID 全文检索 + 原样复核，纯离线）
-python .claude/skills/卜算/scripts/classical_search.py --build-index
-python .claude/skills/卜算/scripts/classical_search.py --search 伤官佩印 --book 子平真诠 --limit 5
-python .claude/skills/卜算/scripts/classical_search.py --passage-id 三命通会:1009
+python 卜算/scripts/classical_search.py --build-index
+python 卜算/scripts/classical_search.py --search 伤官佩印 --book 子平真诠 --limit 5
+python 卜算/scripts/classical_search.py --passage-id 三命通会:1009
 
 # 案例语义检索（TF-IDF + 字符 n-gram，纯离线）
-python .claude/skills/卜算/scripts/libs/util/case_search.py "求财" 六爻 3
+python 卜算/scripts/libs/util/case_search.py "求财" 六爻 3
 
 # 回归测试
-python .claude/skills/卜算/tests/regression_test.py
+python 卜算/tests/regression_test.py
 ```
 
 ## 语料库（国学czhengli/）
@@ -72,9 +72,9 @@ python .claude/skills/卜算/tests/regression_test.py
 
 | 文档 | 说明 |
 | --- | --- |
-| `.claude/skills/卜算/SKILL.md` | 技能总纲（路由 → 选术 → 起盘 → 分层断卦 → 质检完整流程） |
-| `.claude/skills/卜算/docs/` | 16 术法分文档（起盘命令 / 断卦流程 / 排盘自检 / 输出格式） |
-| `.claude/skills/卜算/references/` | 结构化速查层（紫微庙旺四化 / 奇门格局 / 六爻用神 / 射覆画像 / 术语百科等） |
+| `卜算/SKILL.md` | 技能总纲（路由 → 选术 → 起盘 → 分层断卦 → 质检完整流程） |
+| `卜算/docs/` | 16 术法分文档（起盘命令 / 断卦流程 / 排盘自检 / 输出格式） |
+| `卜算/references/` | 结构化速查层（紫微庙旺四化 / 奇门格局 / 六爻用神 / 射覆画像 / 术语百科等） |
 
 ## 代码来源与许可
 
