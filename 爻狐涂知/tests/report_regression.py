@@ -115,8 +115,8 @@ def main():
        and "url(http" not in htm)
     ck("声明 UTF-8", 'charset="utf-8"' in htm)
     ck("有打印样式", "@media print" in htm)
-    ck("含品牌印记（罗盘环 Logo）", 'viewBox="0 0 120 120"' in htm)
-    ck("含品牌名", "稽疑" in htm or "JIYI" in htm)
+    ck("含品牌印记（涂青玉头像）", 'class="logo-mark"' in htm and "data:image/jpeg;base64," in htm)
+    ck("含品牌名", "爻狐涂知" in htm and "YAOHU TUZHI" in htm)
 
     print("[一致性] 两格式同源")
     for key in ("落速喜，事快而有喜", "数日内见分晓", "宜速行、宜主动", "速喜属火"):
@@ -182,7 +182,9 @@ def main():
     ck("梅花/六爻 含 SVG", "<svg" in have["梅花"]["html"] and "<svg" in have["六爻"]["html"])
     ck("大六壬/太乙/紫微/八字 有结构图", all(
         len(have[k]["html"]) > 500 for k in ("大六壬", "太乙", "紫微", "八字")))
-    ck("无盘图的术如实返回 None", "小六壬" in none, str(sorted(none)))
+    ck("金口诀/七政四余/择日 已补盘图",
+       all(k in have for k in ("金口诀", "七政四余", "择日")), str(sorted(have)))
+    ck("十二术均有盘图（不再有无图术）", not none, str(sorted(none)))
 
     dg = report.build(payload(method="梅花"), pan=None, diagram=have["梅花"])
     md3, htm3 = report.to_md(dg), report.to_html(dg)

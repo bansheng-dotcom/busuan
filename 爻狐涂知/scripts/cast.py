@@ -188,6 +188,10 @@ def main():
             print()
             print("【盘面事实层 JSON】schema=xiaoliuren-panfact-v1（机读，与上方散文并存）")
             print(json.dumps(xiaoliuren.pan_json(gong), ensure_ascii=False, indent=2))
+        if html:
+            htmlpan.xiaoliuren_html(
+                xiaoliuren.pan_json(gong),
+                f"小六壬_{_dt.datetime.now().strftime('%Y%m%d_%H%M%S')}.html")
     elif cmd == "liuyao":
         q = a[1] if len(a) > 1 else "通用"
         ben, bian, dong, r = liuyao.cast(dt, question=q)
@@ -306,6 +310,10 @@ def main():
         print()
         print(jinkoujue.summary(r))
         _chain("金口诀", jinkoujue.pan_json(r))
+        if html:
+            htmlpan.jinkoujue_html(
+                jinkoujue.pan_json(r),
+                f"金口诀_{_dt.datetime.now().strftime('%Y%m%d_%H%M%S')}.html")
         # 射覆门（测物/来意，不押物名；断卦以用爻为准，此处按地分/贵神/人元干展示原始信号）
         _four = r["四位"]
         _df_zhi = _four["地分"]["符号"]
@@ -412,6 +420,10 @@ def main():
         print()
         print(qizheng.summary(r))
         _chain("七政四余", {"schema": "qizheng-panfact-v1", **r})
+        if html:
+            htmlpan.qizheng_html(
+                {"schema": "qizheng-panfact-v1", **r},
+                f"七政四余_{_dt.datetime.now().strftime('%Y%m%d_%H%M%S')}.html")
         if json_out:
             print()
             print("【盘面事实层 JSON】schema=qizheng-panfact-v1（机读，与上方散文并存）")
@@ -438,6 +450,9 @@ def main():
             print()
             print("【盘面事实层 JSON】schema=fengshui-panfact-v1（机读，与上方散文并存）")
             print(json.dumps(fengshui.pan_json(r), ensure_ascii=False, indent=2))
+        if html:
+            htmlpan.fengshui_html(
+                r, f"风水_{_dt.datetime.now().strftime('%Y%m%d_%H%M%S')}.html")
     elif cmd == "zeri":
         # 择日·建除黄道神煞（可 --time 指定查询日；[事项] 婚嫁/开业/动土/出行/搬家/考试/求医/祭祀）
         event = a[1] if len(a) > 1 else "general"
@@ -451,6 +466,10 @@ def main():
         print()
         print(zeri.summary(r))
         _chain("择日", zeri.pan_json(r))
+        if html:
+            htmlpan.zeri_html(
+                zeri.pan_json(r),
+                f"择日_{_dt.datetime.now().strftime('%Y%m%d_%H%M%S')}.html")
         if json_out:
             print()
             print("【盘面事实层 JSON】schema=zeri-panfact-v1（机读，与上方散文并存）")
