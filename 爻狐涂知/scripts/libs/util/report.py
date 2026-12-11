@@ -494,6 +494,77 @@ details.trace ol{font-size:8.6pt;color:var(--muted)}
 footer{margin-top:10mm;padding-top:3.4mm;border-top:1.4pt dotted var(--line2);
 color:var(--faint);font-size:7.6pt;line-height:1.95;letter-spacing:.04em}
 .wm{position:absolute;right:17mm;bottom:9mm;color:var(--faint);font-size:6.6pt;letter-spacing:.3em}
+/* —— 移动端排版约定（≤760px）——
+   1) 结构不拆：梅花仍三卦横排、紫微/奇门仍多列，禁止改成竖排（竖排会把页面拉长数倍）；
+   2) 图元随屏宽流体缩放：爻线 SVG 用 viewBox + width:100% 跟着列宽变窄，表格用
+      table-layout:fixed + 百分比列宽，图与表都自然贴合屏宽，不做整体 transform/zoom；
+   3) 文字保可读：只收敛盘图内部单格尺寸（爻线、标签、内边距），正文不改字号层级；
+   4) 不横滑、不撑破：任何元素不得超出 body 宽度（报告不依赖 JS，保持自包含静态页）。 */
+@media screen and (max-width:760px){
+body{font-size:10.5pt}
+.cover .top{flex-wrap:wrap;gap:3mm}
+.logo-mark{width:10mm;height:10mm;flex:0 0 10mm}
+.logo-word .bw{font-size:13pt;letter-spacing:.16em}
+.ck{margin-top:8mm}
+h1{font-size:21pt;margin-top:4mm;letter-spacing:0}
+.sub{font-size:11pt}
+.kpis{grid-template-columns:repeat(2,1fr);gap:2.4mm;margin-top:6mm}
+.kpi{padding:2.8mm 3mm 2.6mm;box-shadow:1mm 1mm 0 var(--drop)}
+.kpi:first-child{grid-column:1 / -1}
+.kpi .v{font-size:11.5pt}
+.kpi:first-child .v{font-size:12.5pt}
+h2{font-size:13pt;margin:8mm 0 3.4mm}
+h2::before{width:7.2mm;height:7.2mm;flex:0 0 7.2mm;font-size:8pt}
+table{font-size:8.6pt}
+th{width:32%}
+th,td{padding:2mm 2.4mm;word-break:break-word}
+.card{padding:3mm 3.4mm 3mm 11mm;font-size:9.2pt}
+blockquote.quote{padding:3.4mm 4mm;font-size:9.8pt}
+.wm{right:16px;bottom:12px}
+/* 梅花三卦：保持横排，爻线随列宽流体收窄（不加 transform/zoom，页面不被拉长） */
+body .pan-diagram .mh,
+body .pan-diagram .pb{padding:4mm 3.4mm 3.6mm}
+body .pan-diagram .mh-flow{flex-direction:row}
+body .pan-diagram .mh-col{padding:0 1.2mm}
+body .pan-diagram .mh-col + .mh-col{border-left:1px dashed #EAECEF;border-top:0;
+margin-top:0;padding-top:0}
+body .pan-diagram .mh-body{flex-direction:column;gap:1.6mm;align-items:stretch}
+body .pan-diagram .mh-lines{flex:0 0 auto;min-width:0}
+body .pan-diagram .mh-side{flex:0 0 auto;width:auto;flex-direction:row;justify-content:center;
+gap:2mm;padding:0}
+body .pan-diagram .mh-side > div{flex:0 0 auto}
+body .pan-diagram .mh-yao{gap:.8mm}
+body .pan-diagram .mh-yao svg{display:block;flex:1 1 auto;min-width:0;width:100%;max-width:126px;height:auto}
+body .pan-diagram .mh-yao .no{width:2.4mm;flex:0 0 2.4mm;font-size:5.8pt}
+body .pan-diagram .mh-yao .mk{width:2.8mm;flex:0 0 2.8mm;font-size:6.4pt}
+body .pan-diagram .mh-sep{margin-left:2.4mm}
+body .pan-diagram .mh-tag{font-size:5.8pt;padding:.4mm .7mm;border-left-width:1.2pt}
+body .pan-diagram .mh-tag small{font-size:5.2pt;margin-left:.5mm}
+body .pan-diagram .mh-cap{gap:1mm;white-space:nowrap;margin-bottom:2.4mm}
+body .pan-diagram .mh-cap strong{font-size:9pt}
+body .pan-diagram .mh-cap i{font-size:6pt}
+body .pan-diagram .mh-h b{font-size:8.4pt}
+body .pan-diagram .mh-top span{font-size:7.4pt}
+body .pan-diagram .mh-foot{gap:1.6mm 2.6mm;margin-top:3.4mm;padding-top:2.6mm}
+body .pan-diagram .mh-pill{font-size:7pt;padding:.8mm 1.8mm}
+body .pan-diagram .mh-note{font-size:6.8pt}
+/* 盘内表格：固定表宽 + 百分比列宽，爻线 SVG 随单元格缩放 */
+body .pan-diagram table{table-layout:fixed}
+body .pan-diagram table tr>*:first-child{width:16%}
+body .pan-diagram table tr>*:nth-child(2){width:35%}
+body .pan-diagram table tr>*:nth-child(3){width:35%}
+body .pan-diagram table tr>*:last-child{width:14%}
+body .pan-diagram td svg{display:block;width:100%;max-width:112px;height:auto;margin:0 auto}
+body .pan-diagram th,body .pan-diagram td{padding:3px 4px;font-size:7.8pt;word-break:break-word}
+body .pan-diagram .card{padding:10px 8px}
+body .pan-diagram .palace{min-width:0}
+}
+@media screen and (max-width:360px){
+.kpis{grid-template-columns:1fr}
+.kpi:first-child{grid-column:auto}
+.kpi .v,.kpi:first-child .v{font-size:12pt}
+h1{font-size:19pt}
+}
 @media print{
 @page{size:A4;margin:15mm 15mm 13mm}
 body{background:#fff}
