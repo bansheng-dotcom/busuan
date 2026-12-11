@@ -33,6 +33,11 @@ bushu 起盘统一入口 —— 确定性排盘，避免手工算错。
   python cast.py bazi-liunian 2000 1 1 1 2026 10    八字·流年深度(出生年 月 日 性别 起始年 年数; 合冲刑害+岁运+喜忌+评分)
   python cast.py liuyue 2000 1 1 1 2026             八字·流月深度(出生年 月 日 性别 流年; 同上)
   python cast.py mingli-eval [--cat 类别]           MingLi-Bench 本地评测(分品类命中率+随机/众数基线)
+  python cast.py yuanqu <年 月 日 时 性别> [经度]        命理·原局取象(Phase1 底座; 事件裁决底层, --json 输出事实层)
+  python cast.py event-rules <年 月 日 时 性别> <流年>  命理·事件规则匹配(原局取象→候选→裁决→细化; 单条命中=候选)
+  python cast.py liuyao-knowledge [查询词]              六爻·理法知识包(王虎应体系; MCP 未连时离线 RAG 回退, 无参打印说明)
+  python cast.py shefu <liuren|meihua|miaogong> <信号...>  射覆·画像速断(大六壬/梅花/苗公射覆)
+  python cast.py shiwu <xiaoliuren|liuyao|jinkoujue> <信号...>  失物·寻人(小六壬落宫/六爻财官子孙/金口诀地支生克)
 
   所有时间起盘的方法均可加 --time "YYYY-MM-DD HH:MM" 指定占时，缺省用当前系统时间。
 """

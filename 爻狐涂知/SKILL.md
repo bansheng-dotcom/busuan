@@ -172,6 +172,13 @@ description: 爻狐涂知（中国传统术数占卜）。当用户要起卦、�
 | 测字 | `docs/测字.md` | 拆字取义、十法六法 |
 | 其他 | `docs/其他.md` | 灵棋/易林/解梦 |
 
+**跨术能力文档**（非单一术法，覆盖命理三术联动）：
+
+| 能力 | 文档 | 说明 |
+|---|---|---|
+| 命理事件级前事反推 + 后事预测 | `docs/前事反推事件级升级方案.md` | 八字/紫微/七政三通道独立反推过去流年事件、预测未来事件（`cast.py events`），不融合为单一结论 |
+| 取象优化升级 | `docs/取象优化升级.md` | 多面取象、取象层优化的方案与记录 |
+
 ### 投资分析·对话流程（数据层增强）
 
 用户问股票 / 基金 / 黄金 / 大宗等「趋势、方向、能不能拿」时，走投资占验，并**默认接入真实行情**做交叉验证。这是本技能唯一带数据层的场景。
@@ -226,6 +233,9 @@ python scripts/cast.py touzi <标的> --market <a|etf|gold> --window <1d|3d|1w|2
   - `--ref`（仅大六壬）：排盘后加一道**独立九宗门实现交叉校验**（`libs/regress/liuren_regress.py::cross_check_ref`，含涉害深浅独立重算），对比引擎与独立实现的宗门/三传，不一致即标「宗门/三传存疑」，提示按《六壬大全》原文复核——涉害/比用/返吟/八专边界易误判，命中存疑课时断卦须降级。
   - `--json`（仅八字）：结构化双轨输出——散文之外，另给一份**盘面事实层 JSON**（`schema=bazi-panfact-v1`，`libs/pan/bazi_json.py`），四柱/十神/藏干/纳音/地势/空亡/大运/旺衰/格局/喜忌全字段机读可校验，与散文并存（借鉴 参考实现 content/structuredContent）。
   - `--range "HH:MM-HH:MM"`（仅八字）：出生时间只记得范围时**逐分钟枚举候选**（`libs/pan/bazi_json.enumerate_range`），标出稳定柱/变化柱与结论稳定性——时柱随候选变化则涉及时柱/子女/晚年结论降级（借鉴 参考实现）。
+- **命理事件级前事反推 + 后事预测**（八字 / 紫微 / 七政三通道独立，不融合为单一结论）：
+  - `python scripts/cast.py qianshi <年 月 日 时 性别> [经度]`：命理三术主动反推前事（盲扫过去流年，按信号强度排序），用于校验命盘可信度。
+  - `python scripts/cast.py events <年 月 日 时 性别> [经度] --future N`：命理三术**事件级**前事反推 + 后事预测——三通道并列展示（年份 + 事件标签 + 证据链 + 共振强度 ★高 ☆中 ·低，分歧标 ⚠），`--json` 双轨供回测程序消费。详见 `docs/前事反推事件级升级方案.md`。
 - 各术具体起盘命令见 `docs/` 对应文档「起盘」节。
 
 ## 六、输出规范（强制）
@@ -445,6 +455,14 @@ python scripts/cast.py touzi <标的> --market <a|etf|gold> --window <1d|3d|1w|2
 - `cases/manage.py new "<问事>" <术>` 建案例；`stats` 统计；断卦前先写预注册预测，应期后回填后验。
 - `libs/util/trace.py` 断卦决策追踪：`record` 记录规则命中/引文出处/结论/置信度到 `cases/traces/trace.jsonl`，`feedback` 回填后验，`analyze` 统计复盘（哪些规则/出处用得多、置信度分布）。
 - `libs/util/feedback.py` 结构化反馈契约 feedback-v1：`record` 采集问题（error/gap/conflict/friction/clarity 五类）到 `cases/feedback/feedback.jsonl`，`analyze` 统计；隐私边界（不采集出生数据/卦题/命盘/对话原文）见文件头。
+- **命理事件级裁决链路**（`cast.py events` / `qianshi` 背后的引擎，三通道独立不融合）：
+  - `libs/judge/yuanqu.py`：原局取象——构造某年盘面事实（八字十神 / 喜忌 / 紫微宫位 / 七政星曜流年），best-effort 失败不影响其他术。
+  - `libs/judge/event_rules.py`：30 条事件规则（八字 18 / 紫微 4 / 七政 8），按 `术法` 字段隔离匹配；每条规则的 `source` 全部来自 corpus 典籍 passage-id（用 `python scripts/classical_search.py --passage-id 书名:N` 可复核原文，严禁臆造）。谓词与规则可各自跑 `_selftest`。
+  - `libs/judge/adjudicator.py`：多信号**共振裁决**——≥2 条独立取象链同指一事才提升置信度，信号冲突即标「信号冲突，仅供参考」并降级；取象链（十神 / 宫位 / 作用 / 断语 / 七政宫限 / 七政星曜）从 `facts` 独立判定，不依赖规则标注（防同源污染）。
+  - `libs/judge/channel.py`：八字 / 紫微 / 七政三条独立通道，各自跑「原局取象 → 规则匹配 → 共振裁决 → 取象细化」，三术并列展示、分歧标分歧、不强行合并。
+  - `libs/judge/refiner.py`：取象细化器——把粗领域事件细化为二级标签（如「健康」→「外伤 / 慢病」）。
+  - `libs/judge/qianshi.py`：前事反推**冻结基线** `qianshi_v1`（回测对照，`all_qianshi` / `format_qianshi` 不可改动）。
+  - 回测框架：`tests/event_backtest/`（冻结数据集 `dataset.v1.json` / `split.v1.json`，基线 `qianshi_v1` 不可改；测池封版仅最终阶段跑一次）。
 
 ## 九、证据分级与规则层级
 

@@ -14,6 +14,7 @@ python scripts/cast.py xiaoliuren --time "2026-10-07 10:00"   # 小六壬（最�
 python scripts/cast.py liuyao --json                           # 六爻（自动摇卦）
 python scripts/cast.py bazi 2001 9 22 4 0 0 1 --lon 119        # 八字
 python scripts/cast.py qimen --time "2026-10-07 10:00"        # 奇门
+python scripts/cast.py events 2001 9 22 4 1 --future 2       # 命理三术·事件级前事反推+后事预测(八字/紫微/七政三通道独立)
 ```
 
 输出结构：盘面事实 → **分段推理**（课体→三传→类神 等三段）→ 一眼摘要；末尾 stderr 有一行 `[gate]` 标注审校状态。
@@ -48,7 +49,7 @@ python scripts/libs/util/report.py --payload draft.json --method 梅花 --chain 
 |---|---|
 | `SKILL.md` | 总纲：路由 → 选术 → 起盘 → 分层断卦 → 质检 |
 | `SKILL.en.md` | 英文路由与输出契约 |
-| `docs/` | 16 术分文档 + `RULE_SPEC_*.md` 规则表 |
+| `docs/` | 16 术分文档 + 跨术能力文档（如 `前事反推事件级升级方案.md`）+ `RULE_SPEC_*.md` 规则表 |
 | `references/` | 结构化速查（用神表 / 格局 / 取象 / 术语） |
 | `scripts/` | `cast.py` 起盘入口、`libs/pan` 排盘、`libs/judge` 断语规则、`libs/gate` 质检 |
 | `schemas/` | 盘面事实与断语的 JSON 契约 |
