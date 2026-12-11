@@ -115,7 +115,9 @@ def main():
        and "url(http" not in htm)
     ck("声明 UTF-8", 'charset="utf-8"' in htm)
     ck("有打印样式", "@media print" in htm)
-    ck("含品牌印记（涂青玉头像）", 'class="logo-mark"' in htm and "data:image/jpeg;base64," in htm)
+    ck("含完整灵狐主标（非旧头像）", 'class="logo-mark"' in htm
+       and 'alt="涂青玉·完整灵狐主标"' in htm and "object-fit:contain" in htm
+       and report.MASCOT_B64 != report._MASCOT_FALLBACK_B64)
     ck("含品牌名", "爻狐涂知" in htm and "YAOHU TUZHI" in htm)
 
     print("[一致性] 两格式同源")
@@ -242,6 +244,9 @@ def main():
     sample = """[小六壬] 农历2026年冬月初三 亥时
 月->小吉  日->大安  时->空亡
 落宫: 空亡
+【排盘分类】
+  ◈ 贵人吉神：
+      太极贵人〔吉〕巳 — 好学上进，喜神秘事物
 【一眼摘要】小六壬 · 落宫：空亡
 吉凶：凶 · 落空，劳而无功
 应期：数日内见分晓，主迟
@@ -257,10 +262,64 @@ def main():
     ck("通用报告 0 泄漏", not report.leakage(dgen), str(report.leakage(dgen)[:2]))
     ck("通用报告不吐 gate/JSON 噪声",
        "[gate]" not in mdg and "schema=" not in mdg)
-    ck("原文整段保留（结构不丢）",
-       "落宫: 空亡" in mdg and "月->小吉" in mdg and "原术输出（原文保留）" in mdg)
-    ck("原文块在事实之后、术语之前",
-       mdg.index("原术输出") > 0)
+    ck("原文已编译为结构化章节", bool(pl["source_sections"])
+       and {"facts", "summary", "custom"}.issubset({s["role"] for s in pl["source_sections"]}))
+    ck("盘面内容归位为报告表格", "| 落宫 | 空亡 |" in mdg and "月->小吉" in mdg)
+    ck("原术摘要归位为独立报告章节", "、一眼摘要" in mdg)
+    ck("分类内容使用报告子标题与正文",
+       "### ◈ 贵人吉神：" in mdg and "太极贵人〔吉〕巳" in mdg)
+    ck("HTML 使用真正的报告表格与章节",
+       'class="source-table"' in htmg and "<h2>一眼摘要</h2>" in htmg)
+    ck("报告不再附原文副本或重复抽取断语",
+       "原术输出（原文保留）" not in mdg and "原术输出（原文保留）" not in htmg
+       and "断语与依据" not in mdg and mdg.count("太极贵人〔吉〕巳") == 1)
+    qsample = """[六爻] 公历2026-10-09 10:30 农历八月廿九
+【用神断语编译】典籍断语逐条判定
+  [吉] 生用神之神旺相者则以吉断（增删卜易:445）
+"""
+    qpl = report_adapter.payload_from_text("六爻", qsample)
+    qdoc = report.build(qpl)
+    qmd, qhtml = report.to_md(qdoc), report.to_html(qdoc)
+    ck("时间中的冒号不被误拆成字段",
+       "公历2026-10-09 10:30 农历八月廿九" in qmd and "| 公历2026-10-09 10 |" not in qmd)
+    ck("典籍断语归位为引文组件",
+       "、原文依据" in qmd and "「生用神之神旺相者则以吉断」" in qmd
+       and "——《增删卜易》" in qmd and '<blockquote class="quote">' in qhtml)
+
+    bsample = """[八字] 公历1990-01-01 12:00:00 农历一九八九年腊月初五 性别男
+乾造 己巳 丙子 丙寅 甲午
+藏干十神:巳藏:丙(比肩) 戊(食神) 庚(偏财)  子藏:癸(正官)  寅藏:甲(偏印) 丙(比肩) 戊(食神)  午藏:丁(劫财) 己(伤官)
+五行力量: 木66.0% 火80.0% 土35.2% 金12.0% 水32.0%
+神煞:
+  ◈ 文星学业：
+  学堂〔吉〕巳 — 学业有成，才华出众
+刑冲合害:
+  ◆ 六冲（变动之象）：
+  子午相冲（月-时） — 子午冲：水火相冲，主变动、冲突、情绪波动
+【一眼摘要】乾造 己巳 丙子 丙寅 甲午
+日元 丙(火) · 弱(36分) · 喜木、火 忌土、水、金 · 综合 65/100 中上
+【用神分析】日主丙寅(火) 得分 36 分 → 弱 连续ratio 0.50 → 偏旺
+得令0分(月支本气正官(官杀))；得地23分(四支比劫根)；得势5分(天干比劫)；得生8分(印)
+【格局】正官（月支本气癸(正官)）→ 破格有救：见破格十神(伤官)，但有救应(印)
+【趋吉避凶】按喜用（木、火）增润，忌神（土、水、金）减耗
+🧭 吉利方位：东方（木）、南方（火）
+"""
+    bpl = report_adapter.payload_from_text("八字", bsample)
+    bdoc = report.build(bpl)
+    bhtml = report.to_html(bdoc)
+    btypes = {b["type"] for s in bpl["source_sections"] for b in s["blocks"]}
+    ck("八字原文编译为语义组件而非通用段落",
+       {"meta_grid", "bazi_chart", "meters", "card_group", "summary_cards",
+        "score_grid", "chain"}.issubset(btypes))
+    ck("命盘、分类卡、量化条与推理链均有独立版式",
+       all(x in bhtml for x in ('class="natal-chart"', 'class="feature-group"',
+                                'class="meter-grid"', 'class="summary-grid"',
+                                'class="score-grid"', 'class="chain-flow"')))
+    ck("选中的生辰与神煞不再退化为 source-p/source-sub",
+       '<p class="source-p">公历1990' not in bhtml
+       and '<h3 class="source-sub">神煞' not in bhtml
+       and '<p class="source-p">学堂' not in bhtml)
+    ck("表头移除装饰 Emoji", "<th>🧭" not in bhtml and "<th>吉利方位</th>" in bhtml)
     ck("命令名映射到术法名", report_adapter.shufa_of("liuyao") == "六爻"
        and report_adapter.shufa_of("touzi") == "投资占验")
     _pg = os.path.join(tmp, "gen_report")
