@@ -149,6 +149,20 @@ def main():
         ck(f"{sf} 分歧带替代解释", (not r["矛盾"]) or (r.get("替代解释") and r.get("反证条件")))
     ck("未收录术法不假装复核", adversarial.review("风水", {})["降级"] is False)
 
+    print("[Phase 1-4B] 原局取象 / 事件规则 / 共振裁决 / 取象层 / 三术通道")
+    import io as _io
+    import contextlib as _cl
+    try:
+        from judge import yuanqu, event_rules, adjudicator, refiner, channel  # noqa: E402
+        with _cl.redirect_stdout(_io.StringIO()):
+            event_rules._selftest()
+            adjudicator._selftest()
+            refiner._selftest()
+            channel._selftest()
+        ck("新模块导入与自检全过", True)
+    except Exception as e:  # noqa: BLE001
+        ck("新模块导入与自检全过", False, str(e))
+
     print()
     if FAILS:
         print(f"结果: 失败 {len(FAILS)} 项")

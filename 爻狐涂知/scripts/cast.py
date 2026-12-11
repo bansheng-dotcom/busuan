@@ -22,6 +22,8 @@ bushu 起盘统一入口 —— 确定性排盘，避免手工算错。
   python cast.py zhiwei <年 月 日 时 [性别]>           紫微斗数(公历, 性别1男0女)
   python cast.py zhiwei-liunian <年 月 日 时 性别 流年>  紫微·流年化忌叠冲扫描(压力热力表)
   python cast.py zhiwei-yanqian <年 月 日 时 性别 "年:事,年:事">  紫微·验前事校验(婚/子/升/财/破财/病/灾)
+  python cast.py qianshi <年 月 日 时 性别> [经度]        命理三术·主动反推前事(盲扫过去流年, 按信号强度排序; 经度可用 --lon 或第7参数)
+  python cast.py events <年 月 日 时 性别> [经度]         命理三术·事件级前事反推+后事预测(八字/紫微/七政三通道独立不融合; 经度可用 --lon 或第7参数; 可 --future N 后事年数)
   python cast.py qizheng                             七政四余·果老星宗(可 --time)
   python cast.py qizheng-liunian <出生年> <命宫地支> [流年年份]  七政四余·流年大限小限
   python cast.py fengshui [出生年] [坐向] [性别]       风水·八宅/玄空飞星
@@ -89,9 +91,15 @@ from judge import shiwu_xunren
 from judge import bazi_chain
 from judge import liuyao_duanyu
 from judge import liuren_zhanshi
+from judge import qianshi
+from judge import yuanqu
+from judge import event_rules
+from judge import adjudicator
+from judge import refiner
+from judge import channel
 def _parse_time(args):
-    """提取 --time/-t 占时、--lon 经度、--dst 夏令时回拨、--html 可视化、--ref 校验、--zishi 子时换日、--json 结构化双轨、--range 时间不确定枚举"""
-    dt, lon, dst, html, ref, zishi, json_out, time_range = None, None, False, False, False, "same", False, None
+    """提取 --time/-t 占时、--lon 经度、--dst 夏令时回拨、--html 可视化、--ref 校验、--zishi 子时换日、--json 结构化双轨、--range 时间不确定枚举、--future 后事年数"""
+    dt, lon, dst, html, ref, zishi, json_out, time_range, future = None, None, False, False, False, "same", False, None, 10
     out = []
     i = 0
     while i < len(args):
@@ -128,10 +136,16 @@ def _parse_time(args):
         elif args[i] == "--range" and i + 1 < len(args):
             time_range = args[i + 1]
             i += 2
+        elif args[i] == "--future" and i + 1 < len(args):
+            try:
+                future = max(1, int(args[i + 1]))
+            except ValueError:
+                pass
+            i += 2
         else:
             out.append(args[i])
             i += 1
-    return out, dt, lon, dst, html, ref, zishi, json_out, time_range
+    return out, dt, lon, dst, html, ref, zishi, json_out, time_range, future
 
 
 def _chain(shufa, pan):
@@ -145,7 +159,7 @@ def _chain(shufa, pan):
 
 
 def main():
-    a, dt, lon, dst, html, ref, zishi, json_out, time_range = _parse_time(sys.argv[1:])
+    a, dt, lon, dst, html, ref, zishi, json_out, time_range, future = _parse_time(sys.argv[1:])
     cmd = a[0] if a else "meihua-time"
     if cmd in ("meihua-time", "meihua"):
         r = meihua.cast_time(dt)
@@ -481,6 +495,70 @@ def main():
         else:
             _r = ziwei_yanqian.validate_events(args[0], args[1], args[2], args[3], args[4], events)
             print(ziwei_yanqian.format_validate(_r))
+    elif cmd == "qianshi":
+        # 命理三术·主动反推前事：qianshi <年 月 日 时 性别> [经度]（经度也可用 --lon）
+        args = [int(x) for x in a[1:6]]
+        qlon = float(a[6]) if len(a) > 6 else lon
+        m = qianshi.all_qianshi(*args, lon=qlon)
+        print(qianshi.format_qianshi(m))
+        if json_out:
+            print()
+            print("【前事反推 JSON】")
+            print(json.dumps(m, ensure_ascii=False, indent=2, default=str))
+    elif cmd == "yuanqu":
+        # 原局取象抽取（Phase1 底座）：yuanqu <年 月 日 时 性别> [经度]
+        args = [int(x) for x in a[1:6]]
+        ylon = float(a[6]) if len(a) > 6 else lon
+        m = yuanqu.yuanqu(*args, lon=ylon)
+        print(yuanqu.format_yuanqu(m, short=False))
+        if json_out:
+            print()
+            print("【原局取象 JSON】")
+            print(json.dumps(m, ensure_ascii=False, indent=2, default=str))
+    elif cmd == "event-rules":
+        # 事件标签候选（Phase2 规则库）：event-rules <年 月 日 时 性别> <流年>
+        import io as _io
+        import contextlib as _cl
+        args = [int(x) for x in a[1:6]]
+        year = int(a[6]) if len(a) > 6 else None
+        if year is None:
+            print("用法：event-rules <年 月 日 时 性别> <流年>  （单条命中=候选，共振裁决见 Phase 3）")
+        else:
+            y, mo, d, hour, gender = args
+            m = yuanqu.yuanqu(y, mo, d, hour, gender)
+            print(yuanqu.format_yuanqu(m, short=True))
+            print()
+            with _cl.redirect_stdout(_io.StringIO()):
+                facts = event_rules.build_facts(y, mo, d, hour, gender, year)
+                cands = event_rules.match_rules(facts)
+            print(event_rules.format_candidates(cands, year))
+            # Phase 3：共振裁决 + 取象细化（完整链路：原局→候选→裁决→细化）
+            adj = adjudicator.adjudicate(cands, facts)
+            print()
+            print(adjudicator.format_adjudicated(adj, year))
+            ref = refiner.get_default_refiner().refine(adj, facts, top_n=3)
+            print()
+            print(refiner.format_refined(ref))
+            if json_out:
+                print()
+                print("【事件候选 JSON】")
+                print(json.dumps(cands, ensure_ascii=False, indent=2, default=str))
+                print("【共振裁决 JSON】")
+                print(json.dumps(adj, ensure_ascii=False, indent=2, default=str))
+                print("【取象细化 JSON】")
+                print(json.dumps(ref, ensure_ascii=False, indent=2, default=str))
+    elif cmd == "events":
+        # 命理三术·事件级前事反推 + 后事预测：events <年 月 日 时 性别> [经度]
+        # 八字/紫微/七政 三通道独立、不融合（Phase 4 批次 4B）；--future N 控后事年数
+        args = [int(x) for x in a[1:6]]
+        elon = float(a[6]) if len(a) > 6 else lon
+        y, mo, d, hour, gender = args
+        m = channel.all_channels(y, mo, d, hour, gender, lon=elon, future_years=future)
+        print(channel.format_channels(m))
+        if json_out:
+            print()
+            print("【三术事件通道 JSON】")
+            print(json.dumps(m, ensure_ascii=False, indent=2, default=str))
     elif cmd == "qizheng":
         # 七政四余·果老星宗（可 --time 指定占时）
         s = dt.strftime("%Y-%m-%d %H:%M") if dt else None

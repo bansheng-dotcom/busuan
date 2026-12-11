@@ -447,9 +447,10 @@ def _score_year(liu_gan_wx, liu_zhi_wx, xi, ji, rows, flags):
     return max(10, min(90, s))
 
 
-def _base(y, mo, d, gender):
-    """排原局 + 旺衰量化 + 喜忌 + 大运映射。返回 dict。"""
-    b = Solar.fromYmdHms(y, mo, d, 12, 0, 0).getLunar().getEightChar()
+def _base(y, mo, d, gender, hour=12):
+    """排原局 + 旺衰量化 + 喜忌 + 大运映射。返回 dict。
+    hour 默认 12（午时），保持旧调用行为不变；传真实时辰则时柱取象恢复真实。"""
+    b = Solar.fromYmdHms(y, mo, d, hour, 0, 0).getLunar().getEightChar()
     ri_gan = b.getDayGan()
     ri_wx = _WX[ri_gan]
     yue_wx = _ZHI_WX[b.getMonthZhi()]
@@ -465,17 +466,18 @@ def _base(y, mo, d, gender):
         "deling": deling, "conflict": conflict,
         "xi": xi, "ji": ji, "tiao": tiao,
         "wscore": wscore, "dayun_map": _dayun_map(b, gender),
-        "pillars": _pillars(b),
+        "pillars": _pillars(b), "hour": hour,
     }
 
 
-def liunian_deep(y=None, mo=None, d=None, gender=1, start=None, n=10):
-    """流年深度分析。返回 {日主, 身强弱, 喜, 忌, 调候, data:[每年明细]}。"""
+def liunian_deep(y=None, mo=None, d=None, gender=1, start=None, n=10, hour=12):
+    """流年深度分析。返回 {日主, 身强弱, 喜, 忌, 调候, hour, data:[每年明细]}。
+    hour 默认 12（午时，旧行为）；传真实时辰恢复时柱。"""
     now = datetime.datetime.now()
     if y is None:
         y, mo, d = now.year, now.month, now.day
     start = start or now.year
-    base = _base(y, mo, d, gender)
+    base = _base(y, mo, d, gender, hour)
     b = base["b"]
     nian_zhi = b.getYearZhi()
     print(f"[八字流年深度] 日主 {base['ri_gan']}{b.getDayZhi()}({base['ri_wx']})  "
@@ -483,7 +485,9 @@ def liunian_deep(y=None, mo=None, d=None, gender=1, start=None, n=10):
           f"调候用神(穷通宝鉴){'、'.join(base['tiao']) or '无'}  {start}~{start + n - 1} 年")
     if base["conflict"]:
         print("  ⚠ 得令一维与四维综合判旺衰相反，喜忌可能翻转，本盘按四维综合取喜忌，建议双盘对照（信号冲突降级）。")
-    print(f"  （扶抑+调候参考，[规则推演] 只示方向；时柱按午时，涉及时柱结论降级）")
+    _hour_note = ("时柱按默认午时(12时)排盘，时辰不可考，涉及时柱结论降级"
+                  if hour == 12 else f"时柱按{hour}时真实排盘")
+    print(f"  （扶抑+调候参考，[规则推演] 只示方向；{_hour_note}）")
     data = []
     for yr in range(start, start + n):
         gz = bazi._ganzhi_year(yr)
@@ -524,16 +528,17 @@ def liunian_deep(y=None, mo=None, d=None, gender=1, start=None, n=10):
                      "xi_ji": xj})
     return {"日主": base["ri_gan"] + b.getDayZhi(), "身强弱": base["qr"],
             "喜": sorted(base["xi"]), "忌": sorted(base["ji"]),
-            "调候": base["tiao"], "start": start, "n": n, "data": data}
+            "调候": base["tiao"], "hour": hour, "start": start, "n": n, "data": data}
 
 
-def liuyue_deep(y=None, mo=None, d=None, gender=1, year=None):
-    """流月深度分析（某流年 12 个月）。返回 {日主, 身强弱, 喜, 忌, data:[每月明细]}。"""
+def liuyue_deep(y=None, mo=None, d=None, gender=1, year=None, hour=12):
+    """流月深度分析（某流年 12 个月）。返回 {日主, 身强弱, 喜, 忌, data:[每月明细]}。
+    hour 默认 12（午时，旧行为）；传真实时辰恢复时柱。"""
     now = datetime.datetime.now()
     if y is None:
         y, mo, d = now.year, now.month, now.day
     year = year or now.year
-    base = _base(y, mo, d, gender)
+    base = _base(y, mo, d, gender, hour)
     b = base["b"]
     nian_zhi = b.getYearZhi()
     liu_year_gz = bazi._ganzhi_year(year)
