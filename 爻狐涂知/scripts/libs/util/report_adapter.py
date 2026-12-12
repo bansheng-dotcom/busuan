@@ -7,12 +7,18 @@
 术法侧只负责「把盘面事实与断语喂进 payload」，不各写一套排版。这样 16 术的对外交付物
 结构一致：盘面事实 / 原文依据 / 断语与依据 / 应期 / 趋吉避凶 / 白话解读 / 边界 / 免责。
 
+两个入口（都不落中间文件）
+--------------------------
+1. `emit()`：术法终端输出直接进产线（`cast.py <术法> --out`）；
+2. `emit_from_source()`：只读一份按 `docs/<术>.md`「输出格式」写好的文案文件出报告
+   （`cast.py <术法> --report-from 文案.md --out <前缀>`），不重跑术法。
+
 三档装配（按质量从高到低，报告结构不变）
 ----------------------------------------
 1. 专用装配器：`util.touzi_report`（投资占验）。有真实盘面结构、矩阵、逐术断语。
 2. 半通用：术法有 `pan_json()` 时，用结构化盘面做 facts（后续逐个补专用）。
-3. 通用兜底（本模块）：直接从终端摘要（`cast.py <术法> --out`）里取「键：值」做事实行、
-   取断言行做 claims。**不伪造盘面字段**——宁可少写，不编造。
+3. 通用兜底（本模块）：从文案里取「键：值」做事实行、取断言行做 claims。
+   **不伪造盘面字段**——宁可少写，不编造。
 
 口径（与 SKILL.md「输出规范」一致，不得放宽）
 ---------------------------------------------
@@ -201,7 +207,17 @@ def full_text(text):
     return "\n".join(out).strip("\n")
 
 
+def emit_from_source(shufa, src_path, out_prefix, question="", moment="", title=None):
+    """只读一份文案文件（按 docs 写好的文案）→ duan-v1 payload → 文档模型 → md/html。"""
+    with open(src_path, encoding="utf-8") as f:
+        text = f.read()
+    return emit(shufa, text, out_prefix, question=question, moment=moment, title=title)
+
+
 _SOURCE_HEAD_RE = re.compile(r"^(【[^】\n]{1,50}】|\[[^\]\n]{1,50}\])(.*)$")
+# 文档式段头：`**① 起法/依据（盘面事实）**`（各术 docs 输出契约的样例写法）
+_SOURCE_CIRCLED_RE = re.compile(
+    r"^(?:\*\*)?\s*[①②③④⑤⑥⑦⑧⑨⑩]\s*([^（(：:*\n]{2,20})(?:[（(][^)）]*[)）])?\s*(?:\*\*)?\s*[：:]?\s*(.*)$")
 _SOURCE_INLINE_LABELS = {"[吉]", "[凶]", "[中]", "[高]", "[低]", "[规则推演]", "[主观推断]"}
 _SOURCE_CLASSIC_RE = re.compile(r"^\[(吉|凶|中)\]\s*(.+)（([^()（）]+):(\d+)）\s*$")
 _SOURCE_KV_RE = re.compile(r"^([^：:]{1,24})[：:]\s*(.*)$")
@@ -572,15 +588,28 @@ def _bazi_reasoning_blocks(lines):
     return [{"type": "reasoning", "verdict": verdict, "items": items, "notes": notes}]
 
 
+def _doc_head(line):
+    """识别段头：`【原文】…` / `[装卦]…` / `**① 起法/依据（盘面事实）**`。
+
+    各术 docs 的输出契约样例用「圈号 + 粗体」写段头，产线必须认，不能只认【】。
+    """
+    m = _SOURCE_HEAD_RE.match(line)
+    if m and m.group(1) not in _SOURCE_INLINE_LABELS:
+        return m.group(1), m.group(2).strip()
+    m = _SOURCE_CIRCLED_RE.match(line)
+    if m:
+        return f"【{m.group(1).strip()}】", (m.group(2) or "").strip().strip("*").strip()
+    return None
+
+
 def source_sections(text, shufa=""):
     """把各术原文编译成报告章节模型；原文只是输入，不作为一整块再次输出。"""
     sections, current = [], None
     for raw in full_text(text).split("\n"):
         stripped = raw.strip()
-        m = _SOURCE_HEAD_RE.match(stripped)
-        is_head = bool(m and not raw[:1].isspace() and m.group(1) not in _SOURCE_INLINE_LABELS)
-        if is_head:
-            label, tail = m.group(1), m.group(2).strip()
+        head = _doc_head(stripped) if not raw[:1].isspace() else None
+        if head:
+            label, tail = head
             title = label.strip("【】[]")
             first_pan = not sections and current is None and label.startswith("[") \
                 and title not in ("装卦", "旺衰量化", "格局", "合化")
@@ -721,3 +750,14 @@ def emit(shufa, text, out_prefix, question="", moment="", title=None):
     payload = payload_from_text(shufa, text, question=question, moment=moment, title=title)
     doc = report.build(payload)
     return report.write(doc, out_prefix)
+
+
+def manifest_doc(shufa, text, out_md, question="", moment="", title=None):
+    """术法输出 → 盘面骨架（盘图 + 八列总表 + 附录五件）落 md，返回路径。
+
+    与 `emit()` 分工：`emit()` 出「给人读的报告」；本函数出「给写作者写、给校验器查的
+    底账骨架」——字段/盘面值/编号/盘图已全给，通道与程度留白待判。
+    """
+    from util import pan_manifest
+    return pan_manifest.write(shufa, text, out_md, question=question,
+                              moment=moment, title=title)

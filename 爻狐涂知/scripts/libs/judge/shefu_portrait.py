@@ -316,6 +316,29 @@ def update_kb(round_json):
     return {"updated": True, "total_validations": kb["_meta"]["total_validations"]}
 
 
+_起式名 = {"liuren": "大六壬三传天将", "meihua": "梅花卦象", "miaogong": "苗公射覆"}
+
+
+def pan_json(起式, p):
+    """盘面事实层 JSON（机读，schema=shefu-panfact-v1）。
+
+    射覆的「盘」是信号 → 特征维度：每个维度给 候选值/置信/权重，另附盲区。
+    全量摆出——置信「低」的维度也要进表，不许只留高分项。
+    """
+    from judge.rules import pan_meta
+    dims = {}
+    for name, vals in ((p or {}).get("dimensions") or {}).items():
+        dims[name] = [{"值": v[0], "置信": v[1], "权重": v[2]} for v in vals]
+    out = {"schema": "shefu-panfact-v1",
+           "起式": _起式名.get(起式, 起式),
+           "信号": (p or {}).get("signals") or [],
+           "命中信号数": (p or {}).get("used", 0),
+           "维度": dims,
+           "盲区": (p or {}).get("blind") or {}}
+    out.update(pan_meta("射覆"))
+    return out
+
+
 def _fmt(p):
     lines = [f"🔬 特征画像（命中信号 {p['used']}/{len(p['signals'])}）"]
     for dim, vals in p["dimensions"].items():

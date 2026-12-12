@@ -292,6 +292,45 @@ def test_liuyao_seed():
     check("动爻合法", all(1 <= d <= 6 for d in a[2]), True)
 
 
+def test_cli_seed():
+    """命令行层的 seed 断链：曾经只解析不传，摇卦退化为随机（样例声称可重放却不成立）。"""
+    import subprocess
+    print("[命令行] --seed 必须真的传到摇卦")
+    script = os.path.join(os.path.dirname(LIB), "cast.py")
+
+    def run():
+        p = subprocess.run([sys.executable, script, "liuyao", "求财", "--seed", "20261212",
+                            "--time", "2026-10-07 10:00"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
+        seed_line = next((ln.strip() for ln in p.stdout.splitlines() if "seed=" in ln), "")
+        gua = next((ln.strip() for ln in p.stdout.splitlines() if ln.startswith("本卦")), "")
+        return seed_line, gua
+
+    s1, g1 = run()
+    s2, g2 = run()
+    check("命令行 seed 回显一致", "seed=20261212" in s1, True)
+    check("同 seed 命令行同卦", g1 == g2 and bool(g1), True)
+
+
+def test_xiaoliuren_pan_json():
+    """小六壬盘面 JSON 须三宫齐、属性齐、落点齐（否则通用兜底只剩一个落宫）。"""
+    from pan import xiaoliuren
+    print("[小六壬] 盘面 JSON 全量（三宫/属性/落点）")
+    d = _quiet(lambda: xiaoliuren.cast(None, y=2026, m=8, d=27, h=5, full=True))
+    check("cast(full=True) 回明细", isinstance(d, dict), True)
+    p = xiaoliuren.pan_json(d["落宫"], d)
+    check("三宫齐全", sorted(p["三宫"].keys()), ["日宫", "时宫", "月宫", "落宫"])
+    check("落宫属性·五行", p["落宫属性"]["五行"], "火")
+    check("落宫属性·谋事数", p["落宫属性"]["谋事数"], "三六九")
+    check("落点·快慢", p["落点"]["快慢"], "快")
+    check("落点·可定方", p["落点"]["可定方"], "可定方（南）")
+    # 旧调用（只给落宫）不得编造三宫，属性仍要出
+    q = xiaoliuren.pan_json("小吉")
+    check("无明细时不出三宫", "三宫" in q, False)
+    check("无明细时仍出属性", q["落宫属性"]["五行"], "木")
+    check("小吉不定方", q["落点"]["可定方"], "不定方（三说并存）")
+
+
 def test_zhiwei_leapmonth():
     print("[紫微] 闰月流派分歧（fix_leap 两口径：十五日分界 vs 作本月，UND）")
     from pan import zhiwei
@@ -807,6 +846,8 @@ def main():
     test_xiaoliuren_golden()
     test_liuyao_najia()
     test_liuyao_seed()
+    test_cli_seed()
+    test_xiaoliuren_pan_json()
     test_zhiwei_leapmonth()
     test_liuren_golden()
     test_liuren_struct()

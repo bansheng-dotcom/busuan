@@ -370,6 +370,14 @@ def summary(r):
 
 
 def pan_json(r):
-    """盘面事实层 JSON（机读，schema=jinkoujue-panfact-v1）。"""
+    """盘面事实层 JSON（机读，schema=jinkoujue-panfact-v1）。
+
+    「时间」在 cast 里是 datetime（print_pan 要用），机读层必须转字符串——
+    否则 `--json` 直接 json.dumps 崩（TypeError: Object of type datetime ...）。
+    """
     from judge.rules import pan_meta
-    return {"schema": "jinkoujue-panfact-v1", **r, **pan_meta("金口诀")}
+    out = dict(r)
+    t = out.get("时间")
+    if hasattr(t, "strftime"):
+        out["时间"] = t.strftime("%Y-%m-%d %H:%M")
+    return {"schema": "jinkoujue-panfact-v1", **out, **pan_meta("金口诀")}

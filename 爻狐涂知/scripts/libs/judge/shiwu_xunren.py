@@ -169,6 +169,24 @@ def portrait_shiwu(术, **kw):
     return {}
 
 
+def pan_json(术, p):
+    """盘面事实层 JSON（机读，schema=shiwu-panfact-v1）。
+
+    失物寻人的「盘」是各路速断的分维结论：每维给 结论/置信/依据/规则。
+    键名一律用中文——底账不给英文键，免得报告里冒出内部字段名。
+    """
+    from judge.rules import pan_meta
+    out = {"schema": "shiwu-panfact-v1", "术": 术}
+    for k, v in (p or {}).items():
+        if v and isinstance(v, dict) and v.get("result"):
+            out[k] = {"结论": v.get("result"), "置信": v.get("confidence", ""),
+                      "依据": v.get("basis", ""), "规则": v.get("evidence", "")}
+        elif v:
+            out[k] = v
+    out.update(pan_meta("失物寻人"))
+    return out
+
+
 def _fmt(p):
     """失物寻人画像输出（降分辨率，分维 + 置信度，不铁口直断）。"""
     lines = ["🔍 失物寻人画像（降分辨率，不铁口直断）"]

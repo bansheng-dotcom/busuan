@@ -72,7 +72,8 @@ def build_pan(case):
     m, i = case["method"], case["input"]
     with contextlib.redirect_stdout(io.StringIO()):
         if m == "xiaoliuren":
-            return xiaoliuren.pan_json(xiaoliuren.cast(_time(i["time"])))
+            d = xiaoliuren.cast(_time(i["time"]), full=True)
+            return xiaoliuren.pan_json(d["落宫"], d)
         if m == "meihua_time":
             return meihua.pan_json(meihua.cast_time(_time(i["time"])))
         if m == "meihua_num":

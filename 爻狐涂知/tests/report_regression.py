@@ -326,6 +326,23 @@ def main():
     _m, _h = report_adapter.emit("小六壬", sample, _pg)
     ck("通用产线可落盘", os.path.exists(_m) and os.path.exists(_h))
 
+    print("[文案] 按 docs 写好的文案文件可直接出报告（不重跑术法）")
+    _src = os.path.join(tmp, "wenan.md")
+    with open(_src, "w", encoding="utf-8") as f:
+        f.write(sample)
+    _m2, _h2 = report_adapter.emit_from_source("小六壬", _src, os.path.join(tmp, "wy_report"))
+    ck("只读文案即可出报告", os.path.exists(_m2) and os.path.exists(_h2))
+    ck("从文案出的报告保留原术结构",
+       "、一眼摘要" in open(_m2, encoding="utf-8").read())
+
+    _rrp = subprocess.run([sys.executable, os.path.join(ROOT, "scripts", "cast.py"),
+                           "xiaoliuren", "--report-from", _src,
+                           "--out", os.path.join(tmp, "cli_rpt")],
+                          capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", env=env, cwd=ROOT)
+    ck("--report-from 只读文案出报告",
+       _rrp.returncode == 0 and os.path.exists(os.path.join(tmp, "cli_rpt.md")))
+
     print("[strict] 质检不过拒绝出报告")
     bad_payload = payload(claims=[{"text": "大吉", "evidence": [], "confidence": "高"}])
     pj = os.path.join(tmp, "bad.json")

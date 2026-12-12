@@ -145,6 +145,14 @@ def main():
     ok("报告无 script", "<script" not in html_r.lower())
     ok("报告 0 泄漏", not rp.leakage(doc), str(rp.leakage(doc)[:2]))
 
+    print("[5/5] 专用装配器：结构化盘面直接出矩阵报告")
+    import tempfile
+    tmp2 = tempfile.mkdtemp(prefix="touzi_report_")
+    md_r2, _, hits2 = touzi_report.emit(m, mr, "", os.path.join(tmp2, "rpt"))
+    ok("专用装配器可落盘", os.path.exists(md_r2) and os.path.getsize(md_r2) > 2000)
+    ok("报告是矩阵版式", "时间窗矩阵" in open(md_r2, encoding="utf-8").read())
+    ok("报告 0 泄漏", not hits2, str(hits2[:2]))
+
     passed = sum(1 for c in CHECKS if c)
     print(f"\n结果: {passed} 通过 / {len(CHECKS) - passed} 失败")
     return 0 if passed == len(CHECKS) else 1

@@ -106,7 +106,8 @@ def _cast(req):
     if m == "xiaoliuren":
         from pan import xiaoliuren
         with contextlib.redirect_stdout(io.StringIO()):
-            return xiaoliuren.pan_json(xiaoliuren.cast(_dt(req.time)))
+            d = xiaoliuren.cast(_dt(req.time), full=True)
+        return xiaoliuren.pan_json(d["落宫"], d)
     if m == "jinkoujue":
         from pan import jinkoujue
         with contextlib.redirect_stdout(io.StringIO()):

@@ -338,6 +338,40 @@ def build_payload(multi, res, sector="", title=None, meta=None):
     }
 
 
+def build_diagram(multi, res):
+    """主窗盘图：上梅花（本卦/互卦/变卦），下六爻纳甲（含六亲、世应、旬空）。"""
+    from util import report as _report
+
+    main = next((p for p, r in zip(multi["窗口"], res["窗口"])
+                 if r["窗名"] == res["适配持有期"]["最优窗"]), multi["窗口"][0])
+    mei = _report.pan_diagram("梅花", main["梅花"])
+    liu = _report.pan_diagram("六爻", {"装卦": main["六爻"]["盘"],
+                                       "本卦": main["六爻"]["本卦"],
+                                       "变卦": main["六爻"]["变卦"],
+                                       "动爻": main["六爻"]["动爻"]})
+    if not (mei or liu):
+        return None
+    cap = (f'<p class="ev">主窗（{main["input"]["时间窗"]}）：上为梅花本卦/互卦/变卦，'
+           f'下为六爻纳甲（含六亲、世应、旬空）</p>')
+    return {"html": cap + (mei or {}).get("html", "") + (liu or {}).get("html", ""),
+            "css": (mei or liu).get("css", "")}
+
+
+def emit(multi, res, sector, out_prefix):
+    """专用装配：结构化盘面 + 判定 → 文档模型 → md/html。返回 (md, html, 泄漏项)。
+
+    阶段二只吃盘面与判定数据，不重新起盘；数据可从文案 sidecar 直接读回，
+    保证报告产线读的是「已经产出的盘面」，而不是再算一遍。
+    """
+    from util import report as _report
+
+    doc = _report.build(build_payload(multi, res, sector=sector),
+                        diagram=build_diagram(multi, res))
+    hits = _report.leakage(doc)
+    md_p, html_p = _report.write(doc, out_prefix)
+    return md_p, html_p, hits
+
+
 def _terms_block(mf):
     """术语小抄：只解释本报告真用到的词，并指向本盘的取值位置。"""
     return [

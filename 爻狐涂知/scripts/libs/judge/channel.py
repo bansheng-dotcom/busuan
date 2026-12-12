@@ -152,6 +152,11 @@ def _format_channel_block(ch, by):
     return lines
 
 
+def format_channel(ch, by):
+    """单术通道 → 文本块（命理文案「前事反推」段用；三通道仍各自独立，不融合）。"""
+    return "\n".join(_format_channel_block(ch, by))
+
+
 def format_channels(m):
     by = int(m["出生"][:4])
     pr = m["前事范围"]; fr = m["后事范围"]
